@@ -44,7 +44,7 @@ in
       {
         modelRoles = mapAttrs (_: qualify) {
           default = "gemini-4-neon";
-          slow = "gpt-6.2-astra";
+          slow = "gpt-6.3-astra";
           plan = "gemini-4-neon";
           smol = "deepseek-v4-pro:high";
           tiny = "deepseek-flash:high";
