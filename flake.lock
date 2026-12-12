@@ -54,6 +54,22 @@
         "type": "github"
       }
     },
+    "cliproxyapi-models": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795249473,
+        "narHash": "sha256-gnfE5aRqirAmod1X8jUSg5Qn0B+t6Ldg2pMXx/xipjQ=",
+        "owner": "router-for-me",
+        "repo": "models",
+        "rev": "40d4d41e5ac3d6adb789be16bd0b380294e8805e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "router-for-me",
+        "repo": "models",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1793836618,
@@ -607,6 +623,7 @@
     "root": {
       "inputs": {
         "catppuccin": "catppuccin",
+        "cliproxyapi-models": "cliproxyapi-models",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
         "flake-parts": "flake-parts",

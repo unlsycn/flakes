@@ -56,6 +56,10 @@
       url = "github:numtide/llm-agents.nix";
       # No nixpkgs follows: stay on upstream's pin so cache hits.
     };
+    cliproxyapi-models = {
+      url = "github:router-for-me/models";
+      flake = false;
+    };
     disko = {
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";

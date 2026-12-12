@@ -6,123 +6,36 @@
 }:
 with lib;
 let
-  cfg = config.programs.omp;
-  gateway = config.programs.llm-cli.gateway;
   provider = "senesperejo";
-
-  families = {
-    kimi = {
-      efforts = [
-        "low"
-        "high"
-        "max"
-      ];
-      defaultLevel = "max";
-      models."kimi-k3.1-pro" = "Kimi K3.1 Pro";
-    };
-
-    glm = {
-      efforts = [
-        "low"
-        "high"
-        "max"
-      ];
-      defaultLevel = "max";
-      models = {
-        "glm-5.3" = "GLM-5.3";
-        "glm-5.3-flash" = "GLM-5.3 Flash";
-      };
-    };
-
-    qwen = {
-      efforts = [
-        "low"
-        "medium"
-        "xhigh"
-      ];
-      defaultLevel = "xhigh";
-      models = {
-        "qwen-3.8-flash" = "Qwen3.8 Flash";
-        "qwen-3.8-max" = "Qwen3.8 Max";
-      };
-    };
-
-    deepseek = {
-      efforts = [
-        "low"
-        "high"
-        "max"
-      ];
-      defaultLevel = "max";
-      models = {
-        deepseek-v4-pro = "DeepSeek V4 Pro";
-        deepseek-flash = "DeepSeek Flash";
-      };
-    };
-
-    claude = {
-      efforts = [
-        "low"
-        "medium"
-        "high"
-        "xhigh"
-        "max"
-      ];
-      defaultLevel = "high";
-      models = {
-        claude-opus-5-5 = "Claude Opus 5.5";
-        claude-sonnet-5-5 = "Claude Sonnet 5.5";
-        claude-haiku-5-5 = "Claude Haiku 5.5";
-      };
-    };
-
-    gpt = {
-      api = "openai-responses";
-      efforts = [
-        "low"
-        "medium"
-        "high"
-        "xhigh"
-        "max"
-      ];
-      defaultLevel = "xhigh";
-      models = {
-        "gpt-6-astra" = "GPT-6 Astra";
-        "gpt-6.2-sol" = "GPT-6.2 Sol";
-        "gpt-6.2-astra" = "GPT-6.2 Astra";
-      };
-    };
-  };
 in
 {
-  config = mkIf cfg.enable {
-    programs.omp.models.providers.${provider} = {
-      baseUrl = "${gateway.url}/v1";
-      api = "openai-completions";
-      models =
-        families
-        |> mapAttrsToList (
-          _: family:
-          family.models
+  config = mkIf config.programs.omp.enable {
+    programs.omp.models.providers.${provider} =
+      let
+        gateway = config.programs.llm-cli.gateway;
+      in
+      {
+        baseUrl = "${gateway.url}/v1";
+        api = "openai-completions";
+        models =
+          pkgs.llmModels
           |> mapAttrsToList (
-            id: name:
+            _: model:
             {
-              inherit id name;
+              inherit (model) id name;
               reasoning = true;
               thinking = {
                 mode = "effort";
-                inherit (family) efforts defaultLevel;
+                inherit (model) efforts defaultLevel;
                 requiresEffort = true;
               };
             }
-            // optionalAttrs (family ? api) { inherit (family) api; }
-          )
-        )
-        |> concatLists;
-    }
-    // optionalAttrs (gateway.apiKeyFile != null) {
-      apiKey = "!${getExe' pkgs.coreutils "cat"} ${gateway.apiKeyFile}";
-    };
+            // optionalAttrs (model.api != null) { inherit (model) api; }
+          );
+      }
+      // optionalAttrs (gateway.apiKeyFile != null) {
+        apiKey = "!${getExe' pkgs.coreutils "cat"} ${gateway.apiKeyFile}";
+      };
 
     programs.omp.settings =
       let
@@ -130,15 +43,15 @@ in
       in
       {
         modelRoles = mapAttrs (_: qualify) {
-          default = "kimi-k3.1-pro";
+          default = "gemini-4-neon";
           slow = "gpt-6.2-astra";
-          plan = "gpt-6.2-sol";
+          plan = "gemini-4-neon";
           smol = "deepseek-v4-pro:high";
           tiny = "deepseek-flash:high";
           commit = "deepseek-flash:high";
           task = "deepseek-v4-pro:high";
           vision = "gpt-6.2-sol";
-          advisor = "gpt-6.2-astra";
+          advisor = "gemini-4-carbon";
         };
 
         retry.fallbackChains = mapAttrs (_: map qualify) {

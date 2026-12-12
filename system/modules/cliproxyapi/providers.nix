@@ -1,167 +1,105 @@
 { config, lib, ... }:
 with lib;
-let
-  cfg = config.services.cliproxyapi;
-
-  thinking = {
-    gpt.levels = [
-      "low"
-      "medium"
-      "high"
-      "xhigh"
-      "max"
-    ];
-    claude.levels = [
-      "low"
-      "medium"
-      "high"
-      "xhigh"
-      "max"
-    ];
-    kimi.levels = [
-      "low"
-      "high"
-      "max"
-    ];
-    glm.levels = [
-      "low"
-      "high"
-      "max"
-    ];
-    qwen.levels = [
-      "low"
-      "medium"
-      "xhigh"
-    ];
-    grok.levels = [
-      "low"
-      "medium"
-      "high"
-      "xhigh"
-    ];
-    deepseek = {
-      levels = [
-        "none"
-        "low"
-        "high"
-        "max"
-      ];
-      zero-allowed = true;
-    };
-  };
-
-  catalog = {
-    "gpt-6-astra".thinking = thinking.gpt;
-    "gpt-6.2-sol".thinking = thinking.gpt;
-    "gpt-6.2-astra".thinking = thinking.gpt;
-    "claude-opus-5-5".thinking = thinking.claude;
-    "claude-sonnet-5-5".thinking = thinking.claude;
-    "claude-haiku-5-5".thinking = thinking.claude;
-    "grok-4.7".thinking = thinking.grok;
-    "deepseek-flash".thinking = thinking.deepseek;
-    # DeepSeek V4 Pro is routed to Flash until Pro comes back; clients
-    # keep asking for `deepseek-v4-pro` and only this mapping changes.
-    "deepseek-v4-pro" = {
-      upstream = "deepseek-flash";
-      input-modalities = [ "text" ];
-      thinking = thinking.deepseek;
-    };
-  };
-
-  serve = names: genAttrs names (name: catalog.${name});
-in
 {
-  config = mkIf cfg.enable {
-    services.cliproxyapi.providers = {
-      codex-api-key = {
+  config = mkIf config.services.cliproxyapi.enable {
+    services.cliproxyapi = {
+      # DeepSeek V4 Pro is routed to Flash until Pro comes back; clients keep
+      # asking for `deepseek-v4-pro` and only this mapping changes.
+      models."deepseek-v4-pro" = {
+        upstream = "deepseek-flash";
+        input-modalities = [ "text" ];
+      };
+
+      oauth.antigravity = {
+        models = {
+          "gemini-4-neon" = "gemini-4-neon-xhigh";
+          "claude-opus-5-5" = "claude-opus-5-5-high";
+          "claude-sonnet-5-5" = "claude-sonnet-5-5-high";
+        };
+        settings = {
+          antigravity-credits = false;
+          tos-pause-window = "6h";
+          connection-pool = {
+            enabled = true;
+            idle-conn-timeout = "30s";
+            max-idle-conns-per-host = 2;
+          };
+        };
+      };
+
+      providers = {
+        aistudio = {
+          baseUrl = "https://generativelanguage.googleapis.com";
+          gemini.models = [
+            "gemini-4-neon"
+            "gemini-4-carbon"
+            "gemini-4-hydrogen"
+          ];
+        };
+
         bigman = {
-          priority = 40;
-          models = serve [
+          priority = 60;
+          codex.models = [
             "gpt-6-astra"
             "gpt-6.2-sol"
             "gpt-6.2-astra"
             "deepseek-flash"
           ];
         };
+
         shaobing = {
           enable = false;
-          models = serve [
+          codex.models = [
             "gpt-6-astra"
             "grok-4.7"
             "deepseek-flash"
             "deepseek-v4-pro"
           ];
         };
-      };
 
-      openai-compatibility = {
         cat = {
-          headers = {
-            CF-Access-Client-Id = {
-              _secret = config.sops.secrets."cliproxyapi-cat-cf-access-client-id".path;
-            };
-            CF-Access-Client-Secret = {
-              _secret = config.sops.secrets."cliproxyapi-cat-cf-access-client-secret".path;
-            };
+          secretHeaders = {
+            CF-Access-Client-Id = "cf-access-client-id";
+            CF-Access-Client-Secret = "cf-access-client-secret";
           };
-          models = {
-            "kimi-k3.1-pro" = {
-              upstream = "kimi-code-cn/k3.1-pro";
-              input-modalities = [
-                "text"
-                "image"
-                "video"
-              ];
-              thinking = thinking.kimi;
-            };
-            "glm-5.3" = {
-              upstream = "zcode/GLM-5.3";
-              thinking = thinking.glm;
-            };
-            "glm-5.3-flash" = {
-              upstream = "zcode/GLM-5.3-Flash";
-              input-modalities = [
-                "text"
-                "image"
-              ];
-              thinking = thinking.glm;
-            };
-            "qwen-3.8-flash" = {
-              upstream = "qoder-cn/qfmodel";
-              input-modalities = [
-                "text"
-                "image"
-              ];
-              thinking = thinking.qwen;
-            };
-            "qwen-3.8-max" = {
-              upstream = "qoder-cn/qmodel_38max";
-              input-modalities = [
-                "text"
-                "image"
-              ];
-              thinking = thinking.qwen;
-            };
+          openai.models = {
+            "kimi-k3.1-pro" = "kimi-code-cn/k3.1-pro";
+            "glm-5.4" = "zcode/GLM-5.4";
+            "glm-5.3-flash" = "zcode/GLM-5.3-Flash";
+            "qwen-3.8-flash" = "qoder-cn/efficient";
+            "qwen-3.8-max" = "qoder-cn/performance";
           };
         };
+
         eba = {
           priority = 10;
-          models = serve [
+          openai.models = [
             "gpt-6-astra"
             "gpt-6.2-sol"
             "gpt-6.2-astra"
             "grok-4.7"
           ];
+          claude.models = [
+            "claude-opus-5-5"
+            "claude-sonnet-5-5"
+            "claude-haiku-5-5"
+          ];
         };
-        deepseek.models = serve [
+
+        deepseek = {
+          baseUrl = "https://api.deepseek.com";
+          openai.models = [
+            "deepseek-flash"
+            "deepseek-v4-pro"
+          ];
+        };
+
+        sese.openai.models = [
+          "gpt-6-astra"
+          "gpt-6.2-sol"
+          "gpt-6.2-astra"
           "deepseek-flash"
           "deepseek-v4-pro"
-        ];
-      };
-
-      claude-api-key.eba = {
-        priority = 10;
-        models = serve [
           "claude-opus-5-5"
           "claude-sonnet-5-5"
           "claude-haiku-5-5"
