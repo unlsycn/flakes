@@ -2,24 +2,14 @@
 with lib;
 let
   cfg = config.mesh;
-  services =
-    cfg.services
-    |> filterAttrs (_: svc: svc.exposure.nebula || svc.exposure.tailnet || svc.exposure.public);
+  meshLib = import ../mesh/lib.nix { inherit lib; };
+  services = cfg.services |> filterAttrs (_: svc: meshLib.servesHttp svc && meshLib.isExposed svc);
   hasNebulaVHost = services |> attrValues |> any (s: s.exposure.nebula);
   hasTailnetService = services |> attrValues |> any (s: s.exposure.tailnet);
   hasPublicService = services |> attrValues |> any (s: s.exposure.public);
 in
 {
   config = mkIf (services != { }) {
-    assertions =
-      services
-      |> mapAttrsToList (
-        name: svc: {
-          assertion = (svc.internalAddress != null && svc.internalPort != null) || svc.locations != { };
-          message = "mesh.services.${name} must set either internalAddress/internalPort or custom locations";
-        }
-      );
-
     services.nginx =
       let
         mkAccessPolicy =
@@ -114,8 +104,8 @@ in
                           port = 80;
                         }
                       ];
-                      inherit (svc) locations;
-                      extraConfig = accessPolicies.tailnetOrNebula.serverGuard + svc.extraConfig;
+                      inherit (svc.http) locations;
+                      extraConfig = accessPolicies.tailnetOrNebula.serverGuard + svc.http.extraConfig;
                     })
                     (mkVHost ejoName internalTLS {
                       listen = nebulaListen;
@@ -127,19 +117,19 @@ in
                   (optional e.nebula (
                     mkVHost ejoName internalTLS {
                       listen = nebulaListen;
-                      inherit (svc) locations extraConfig;
+                      inherit (svc.http) locations extraConfig;
                     }
                   ))
                   ++ (optional e.tailnet (
                     mkVHost tsName acmeTLS {
-                      inherit (svc) locations;
-                      extraConfig = accessPolicies.tailnet.serverGuard + svc.extraConfig;
+                      inherit (svc.http) locations;
+                      extraConfig = accessPolicies.tailnet.serverGuard + svc.http.extraConfig;
                     }
                   ))
               )
               ++ (optional e.public (
                 mkVHost svc.publicDomain acmeTLS {
-                  inherit (svc) locations extraConfig;
+                  inherit (svc.http) locations extraConfig;
                 }
               ));
             vhostDefinitions = services |> mapAttrsToList mkServiceVHosts |> concatLists;

@@ -42,7 +42,7 @@ in
         nebula = true;
         tailnet = true;
       };
-      locations."/" = {
+      http.locations."/" = {
         proxyPass = "http://127.0.0.1:${cfg.port |> toString}";
         proxyWebsockets = true;
       };

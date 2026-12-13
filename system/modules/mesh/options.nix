@@ -229,6 +229,22 @@ in
               default = [ ];
               description = "UDP port ranges allowed on this surface.";
             };
+
+            allowedTCPPortsFrom = mkOption {
+              type = types.listOf (
+                types.submodule {
+                  options = {
+                    port = mkOption { type = types.port; };
+                    sources = mkOption {
+                      type = types.listOf types.str;
+                      description = "IPv4 source addresses or CIDRs allowed to reach the port.";
+                    };
+                  };
+                }
+              );
+              default = [ ];
+              description = "TCP ports allowed on this surface only from the listed IPv4 sources.";
+            };
           };
         }
       );
@@ -246,18 +262,6 @@ in
                 type = types.str;
                 default = name;
                 description = "Published DNS service name; defaults to the local service attribute name.";
-              };
-
-              internalPort = mkOption {
-                type = types.nullOr types.port;
-                default = null;
-                description = "Port where the service is listening locally";
-              };
-
-              internalAddress = mkOption {
-                type = types.nullOr types.str;
-                default = if config.internalPort != null then "127.0.0.1" else null;
-                description = "Address where the service is listening locally";
               };
 
               exposure = {
@@ -306,24 +310,50 @@ in
                 description = "Custom public domain for public exposure";
               };
 
-              locations = mkOption {
-                type = types.attrs;
-                default =
-                  if config.internalAddress != null && config.internalPort != null then
-                    {
-                      "/" = {
-                        proxyPass = "http://${config.internalAddress}:${toString config.internalPort}/";
-                      };
-                    }
-                  else
-                    { };
-                description = "Nginx location configurations";
+              http = {
+                internalPort = mkOption {
+                  type = types.nullOr types.port;
+                  default = null;
+                  description = "Port where the HTTP service is listening locally";
+                };
+
+                internalAddress = mkOption {
+                  type = types.nullOr types.str;
+                  default = if config.http.internalPort != null then "127.0.0.1" else null;
+                  description = "Address where the HTTP service is listening locally";
+                };
+
+                locations = mkOption {
+                  type = types.attrs;
+                  default =
+                    if config.http.internalAddress != null && config.http.internalPort != null then
+                      {
+                        "/" = {
+                          proxyPass = "http://${config.http.internalAddress}:${toString config.http.internalPort}/";
+                        };
+                      }
+                    else
+                      { };
+                  description = "Nginx location configurations; non-empty means the service publishes HTTP";
+                };
+
+                extraConfig = mkOption {
+                  type = types.lines;
+                  default = "";
+                  description = "Extra configuration for the nginx virtual host";
+                };
               };
 
-              extraConfig = mkOption {
-                type = types.lines;
-                default = "";
-                description = "Extra configuration for the nginx virtual host";
+              tcp.ports = mkOption {
+                type = types.listOf types.port;
+                default = [ ];
+                description = "Raw TCP ports published directly on the exposed mesh surfaces, bypassing nginx";
+              };
+
+              udp.ports = mkOption {
+                type = types.listOf types.port;
+                default = [ ];
+                description = "Raw UDP ports published directly on the exposed mesh surfaces, bypassing nginx";
               };
             };
           }

@@ -7,6 +7,7 @@
 with lib;
 let
   cfg = config.mesh;
+  meshLib = import ./lib.nix { inherit lib; };
 in
 {
   imports = [
@@ -15,23 +16,38 @@ in
 
   config = mkMerge [
     {
-      mesh.surfaces = mkMerge [
-        {
-          public.interfaces =
-            let
-              gatewayInterface = config.networking.defaultGateway.interface or null;
-            in
-            mkDefault (optional (gatewayInterface != null) gatewayInterface);
-        }
-        (mkIf cfg.nebula.enable {
-          nebula.interfaces = mkDefault [
-            config.services.nebula.networks.${cfg.nebula.networkName}.tun.device
-          ];
-        })
-        (mkIf cfg.tailnet.enable {
-          tailnet.interfaces = mkDefault [ "tailscale0" ];
-        })
-      ];
+      mesh.surfaces = mkMerge (
+        [
+          {
+            public.interfaces =
+              let
+                gatewayInterface = config.networking.defaultGateway.interface or null;
+              in
+              mkDefault (optional (gatewayInterface != null) gatewayInterface);
+          }
+          (mkIf cfg.nebula.enable {
+            nebula.interfaces = mkDefault [
+              config.services.nebula.networks.${cfg.nebula.networkName}.tun.device
+            ];
+          })
+          (mkIf cfg.tailnet.enable {
+            tailnet.interfaces = mkDefault [ "tailscale0" ];
+          })
+        ]
+        ++ (
+          meshLib.networks
+          |> map (network: {
+            ${network} =
+              let
+                exposed = cfg.services |> attrValues |> filter (svc: svc.exposure.${network});
+              in
+              {
+                allowedTCPPorts = exposed |> concatMap (svc: svc.tcp.ports);
+                allowedUDPPorts = exposed |> concatMap (svc: svc.udp.ports);
+              };
+          })
+        )
+      );
 
       assertions =
         (
@@ -65,8 +81,17 @@ in
           cfg.services
           |> mapAttrsToList (
             name: svc: {
-              assertion = !svc.exposure.public || svc.publicDomain != null;
-              message = "mesh.services.${name}.exposure.public requires publicDomain";
+              assertion = !(svc.exposure.public && meshLib.servesHttp svc) || svc.publicDomain != null;
+              message = "mesh.services.${name}.exposure.public requires publicDomain when publishing HTTP";
+            }
+          )
+        )
+        ++ (
+          cfg.services
+          |> mapAttrsToList (
+            name: svc: {
+              assertion = meshLib.isExposed svc -> (meshLib.servesHttp svc || meshLib.hasRawPorts svc);
+              message = "mesh.services.${name} is exposed but defines neither HTTP (http.internalPort or http.locations) nor raw ports (tcp.ports / udp.ports)";
             }
           )
         )
@@ -74,7 +99,11 @@ in
           {
             assertion =
               let
-                publishedNames = cfg.services |> attrValues |> map (svc: toLower svc.serviceName);
+                publishedNames =
+                  cfg.services
+                  |> attrValues
+                  |> filter meshLib.isExposed
+                  |> map (svc: toLower svc.serviceName);
               in
               length publishedNames == length (unique publishedNames);
             message = "mesh service names must be unique on each host (case-insensitive)";
@@ -132,6 +161,25 @@ in
             allowedTCPPortRanges
             allowedUDPPortRanges
             ;
+
+          extraInputRules =
+            interfaceSurfaces
+            |> concatMap (
+              s:
+              s.allowedTCPPortsFrom
+              |> map (
+                rule:
+                "iifname { ${s.interfaces |> map (i: ''"${i}"'') |> concatStringsSep ", "} } ip saddr { ${
+                  rule.sources
+                  |> unique
+                  |> sort lessThan
+                  |> concatStringsSep ", "
+                } } tcp dport ${toString rule.port} accept"
+              )
+            )
+            |> unique
+            |> sort lessThan
+            |> concatStringsSep "\n";
         };
 
       assertions =
@@ -147,6 +195,7 @@ in
                 || entry.surface.allowedUDPPorts != [ ]
                 || entry.surface.allowedTCPPortRanges != [ ]
                 || entry.surface.allowedUDPPortRanges != [ ]
+                || entry.surface.allowedTCPPortsFrom != [ ]
               )
               && entry.surface.interfaces == [ ]
               && (entry.name != "public" || entry.surface.trusted)

@@ -45,27 +45,29 @@ in
 
     mesh.services.build = {
       singleDomain = true;
-      internalPort = cfg.port;
-      internalAddress = "127.0.0.1";
       exposure = {
         nebula = true;
         tailnet = true;
       };
-      locations."/" = {
-        proxyPass = "http://127.0.0.1:${toString cfg.port}";
+      http = {
+        internalPort = cfg.port;
+        internalAddress = "127.0.0.1";
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:${toString cfg.port}";
+          extraConfig = ''
+            client_max_body_size 25m;
+            proxy_connect_timeout 120s;
+            proxy_send_timeout 120s;
+            proxy_read_timeout 3600s;
+            proxy_buffering off;
+          '';
+        };
         extraConfig = ''
-          client_max_body_size 25m;
-          proxy_connect_timeout 120s;
-          proxy_send_timeout 120s;
-          proxy_read_timeout 3600s;
-          proxy_buffering off;
+          set_real_ip_from ${config.mesh.nebula.cidr};
+          real_ip_header X-Forwarded-For;
+          real_ip_recursive on;
         '';
       };
-      extraConfig = ''
-        set_real_ip_from ${config.mesh.nebula.cidr};
-        real_ip_header X-Forwarded-For;
-        real_ip_recursive on;
-      '';
     };
 
     sops.secrets = {

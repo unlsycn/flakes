@@ -4,7 +4,7 @@
   mesh.services.webhook = {
     exposure.public = true;
     publicDomain = "webhook.unlsycn.com";
-    locations = {
+    http.locations = {
       "= /webhooks/github" = {
         proxyPass = "http://127.0.0.1:${toString config.services.nixbot.port}";
         extraConfig = ''

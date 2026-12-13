@@ -12,8 +12,10 @@ with lib;
     };
 
     mesh.services.hydra = mkIf config.services.nginx.enable {
-      internalPort = config.services.hydra.port;
-      internalAddress = "127.0.0.1";
+      http = {
+        internalPort = config.services.hydra.port;
+        internalAddress = "127.0.0.1";
+      };
       exposure = {
         nebula = true;
       };

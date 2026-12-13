@@ -23,8 +23,10 @@ in
     };
 
     mesh.services.cache = {
-      internalPort = cfg.port;
-      internalAddress = "127.0.0.1";
+      http = {
+        internalPort = cfg.port;
+        internalAddress = "127.0.0.1";
+      };
       exposure = {
         nebula = true;
       };

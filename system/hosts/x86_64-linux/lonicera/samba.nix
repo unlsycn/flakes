@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 {
   services.samba = {
     nmbd.enable = false;
@@ -11,6 +11,9 @@
         "hosts allow" = "${config.mesh.tailnet.prefixes.v4} 127.0.0.1 localhost";
         "guest account" = "nobody";
         "map to guest" = "never";
+      }
+      // lib.optionalAttrs (config.mesh.services.samba.tcp.ports != [ ]) {
+        "smb ports" = config.mesh.services.samba.tcp.ports;
       };
 
       "FoundryVTT" = {
@@ -28,8 +31,9 @@
     };
   };
 
-  mesh.surfaces.tailnet.allowedTCPPorts = [
-    445
-    139
-  ];
+  mesh.services.samba = {
+    serviceName = "smb";
+    exposure.tailnet = true;
+    tcp.ports = [ 445 ];
+  };
 }

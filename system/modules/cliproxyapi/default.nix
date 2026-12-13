@@ -182,17 +182,19 @@ in
     ];
 
     mesh.services.llm = {
-      internalPort = cfg.settings.port;
-      exposure = {
-        nebula = true;
-        tailnet = true;
+      http = {
+        internalPort = cfg.settings.port;
+        extraConfig = ''
+          client_max_body_size 128m;
+          proxy_buffering off;
+          proxy_read_timeout 1800s;
+          proxy_send_timeout 60s;
+        '';
       };
-      extraConfig = ''
-        client_max_body_size 128m;
-        proxy_buffering off;
-        proxy_read_timeout 1800s;
-        proxy_send_timeout 60s;
-      '';
+      exposure = {
+        nebula = mkDefault true;
+        tailnet = mkDefault true;
+      };
     };
   };
 }
