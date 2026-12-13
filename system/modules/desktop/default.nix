@@ -18,6 +18,7 @@ with lib;
   config = mkMerge [
     (mkIf config.hasGraphicalEnvironment {
       services = {
+        sunshine.enable = mkDefault true;
         pipewire = {
           enable = true;
           alsa.enable = true;

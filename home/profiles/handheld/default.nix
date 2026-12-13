@@ -13,6 +13,7 @@ with lib;
     programs = {
       ghostty.enable = true;
       zen-browser.enable = true;
+      moonlight.enable = true;
     };
 
     services = {

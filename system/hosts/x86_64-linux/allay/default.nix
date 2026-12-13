@@ -34,6 +34,10 @@
       settings.device_name = "AT Translated Set 2 keyboard";
     };
     openvpn.deploy = true;
+    sunshine = {
+      enable = true;
+      settings.encoder = "vaapi";
+    };
     zfs.enable = true;
   };
 

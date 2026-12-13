@@ -181,6 +181,7 @@
   hardware = {
     cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
     bluetooth.enable = true;
+    graphics.extraPackages = [ pkgs.intel-media-driver ];
     firmware = [
       pkgs.sof-firmware
       pkgs.alsa-firmware

@@ -27,6 +27,7 @@ in
       sioyek.enable = true;
       obsidian.enable = true;
       thunderbird.enable = true;
+      moonlight.enable = true;
     };
 
     services = {
