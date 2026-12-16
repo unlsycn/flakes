@@ -125,9 +125,8 @@ in
       };
 
       proxyProviders = {
-        "IKUUU".type = "http";
-        "Sakana".type = "http";
-        "BoostNet".type = "http";
+        "TTKK".type = "http";
+        "NFN".type = "http";
       };
       ruleProviders = {
         "anti-AD" = {
