@@ -3,6 +3,6 @@ result
 .vscode/*
 .envrc
 .pre-commit-config.yaml
-.humanize/
+.specs/
 .codex
 AGENTS.md
