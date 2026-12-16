@@ -95,16 +95,19 @@ with lib;
           ];
         };
 
-        sese.openai.models = [
-          "gpt-6-astra"
-          "gpt-6.2-sol"
-          "gpt-6.2-astra"
-          "deepseek-flash"
-          "deepseek-v4-pro"
-          "claude-opus-5-5"
-          "claude-sonnet-5-5"
-          "claude-haiku-5-5"
-        ];
+        sese = {
+          enable = false;
+          openai.models = [
+            "gpt-6-astra"
+            "gpt-6.2-sol"
+            "gpt-6.2-astra"
+            "deepseek-flash"
+            "deepseek-v4-pro"
+            "claude-opus-5-5"
+            "claude-sonnet-5-5"
+            "claude-haiku-5-5"
+          ];
+        };
       };
     };
   };
