@@ -27,9 +27,9 @@ in
     programs.ssh.startAgent = true;
 
     mesh.surfaces = {
-      public.allowedTCPPorts = cfg.ports;
-      nebula.allowedTCPPorts = mkIf config.mesh.nebula.enable cfg.ports;
-      tailnet.allowedTCPPorts = mkIf config.mesh.tailnet.enable cfg.ports;
+      physical.firewall.allowedTCPPorts = mkIf config.host.enable cfg.ports;
+      tailscale.firewall.allowedTCPPorts = mkIf config.services.tailscale.enable cfg.ports;
+      internal.firewall.allowedTCPPorts = mkIf (config.mesh.surfaces.internal.binding != null) cfg.ports;
     };
   };
 }

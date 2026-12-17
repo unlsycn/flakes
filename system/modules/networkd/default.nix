@@ -15,6 +15,7 @@ with lib;
           matchConfig.Kind = "!*";
 
           networkConfig.DHCP = "yes";
+          networkConfig.IPv6AcceptRA = true;
           linkConfig.RequiredForOnline = false;
         };
       };

@@ -12,6 +12,7 @@ in
   imports = [
     ./options.nix
     ./internal.nix
+    ./firewall.nix
   ];
 
   config = {

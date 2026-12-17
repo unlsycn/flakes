@@ -12,9 +12,11 @@ in
     programs.mosh.openFirewall = false;
 
     mesh.surfaces = {
-      public.allowedUDPPortRanges = [ portRange ];
-      nebula.allowedUDPPortRanges = mkIf config.mesh.nebula.enable [ portRange ];
-      tailnet.allowedUDPPortRanges = mkIf config.mesh.tailnet.enable [ portRange ];
+      physical.firewall.allowedUDPPortRanges = mkIf config.host.enable [ portRange ];
+      tailscale.firewall.allowedUDPPortRanges = mkIf config.services.tailscale.enable [ portRange ];
+      internal.firewall.allowedUDPPortRanges = mkIf (config.mesh.surfaces.internal.binding != null) [
+        portRange
+      ];
     };
   };
 }
