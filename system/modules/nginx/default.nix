@@ -2,186 +2,138 @@
   config,
   lib,
   meshLib,
+  networks,
   ...
 }:
 with lib;
 let
-  cfg = config.mesh;
-  services = cfg.services |> filterAttrs (_: svc: meshLib.servesHttp svc && meshLib.isExposed svc);
-  hasNebulaVHost = services |> attrValues |> any (s: s.exposure.nebula);
-  hasTailnetService = services |> attrValues |> any (s: s.exposure.tailnet);
-  hasPublicService = services |> attrValues |> any (s: s.exposure.public);
-in
-{
-  imports = [ ./options.nix ];
-
-  config = mkIf (services != { }) {
-    services.nginx =
-      let
-        mkAccessPolicy =
-          denyFlagName: allowedSources:
-          let
-            denyFlag = "\$${denyFlagName}";
-          in
-          {
-            serverGuard = "if (${denyFlag}) { return 403; }\n";
-            httpConfig =
-              (
-                [
-                  "geo $realip_remote_addr ${denyFlag} {"
-                  "default 1;"
-                ]
-                ++ (allowedSources |> map (source: "${source} 0;"))
-                ++ [ "}" ]
-              )
-              |> concatStringsSep "\n";
-          };
-        accessPolicies = {
-          tailnet = mkAccessPolicy "mesh_tailnet_denied" [
-            cfg.tailnet.prefixes.v4
-            cfg.tailnet.prefixes.v6
-          ];
-          tailnetOrNebula = mkAccessPolicy "mesh_tailnet_or_nebula_denied" [
-            cfg.tailnet.prefixes.v4
-            cfg.tailnet.prefixes.v6
-            cfg.nebula.cidr
-          ];
-        };
-      in
-      {
-        enable = true;
-        recommendedProxySettings = true;
-        recommendedTlsSettings = mkDefault true;
-
-        virtualHosts =
-          let
-            internalTLS = {
-              sslCertificate = ./esper-ejo.crt;
-              sslCertificateKey = config.sops.secrets.nebula-domain-key.path;
-              forceSSL = true;
-            };
-            acmeTLS = {
-              enableACME = true;
-              acmeRoot = null;
-              forceSSL = true;
-            };
-            nebulaListen = [
+  sites =
+    config.mesh.services
+    |> attrValues
+    |> filter (svc: meshLib.servesHttp svc && meshLib.isExposed svc)
+    |> concatMap (
+      svc:
+      svc.endpoints
+      |> mapAttrsToList (
+        plane: ep:
+        let
+          redirect = svc.singleDomain && plane == "internal";
+          canonical = svc.singleDomain && plane == "tailnet";
+          addresses =
+            if plane == "public" then
+              [
+                "0.0.0.0"
+                "::"
+              ]
+            else
+              ep.target.addresses ++ optionals canonical svc.endpoints.internal.target.addresses;
+        in
+        {
+          name = ep.host;
+          issuer = if plane == "internal" then "internal" else "acme";
+          listenAddresses = addresses |> map (ip: if hasInfix ":" ip then "[${ip}]" else ip);
+          settings =
+            if redirect then
               {
-                addr = cfg.nebula.ip;
-                port = 443;
-                ssl = true;
+                globalRedirect = svc.endpoints.tailnet.host;
               }
+            else
               {
-                addr = cfg.nebula.ip;
-                port = 80;
-              }
-            ];
-            mkVHost =
-              name: tls: settings:
-              nameValuePair name (tls // settings);
-            mkServiceVHosts =
-              _: svc:
-              let
-                e = svc.exposure;
-                # Let nginx evaluate each location in its native submodule.
+                # Delay validation and merging until the final nginx location.
                 locations =
                   svc.http.locations
                   |> mapAttrs (
                     _: location: _:
                     location
                   );
-                tsName = "${svc.serviceName}.${cfg.tailnet.domain}";
-                ejoName = "${svc.serviceName}.${cfg.nebula.domain}";
-              in
-              (
-                if svc.singleDomain then
-                  [
-                    (mkVHost tsName acmeTLS {
-                      listen = nebulaListen ++ [
-                        {
-                          addr = "0.0.0.0";
-                          port = 443;
-                          ssl = true;
-                        }
-                        {
-                          addr = "[::]";
-                          port = 443;
-                          ssl = true;
-                        }
-                        {
-                          addr = "0.0.0.0";
-                          port = 80;
-                        }
-                        {
-                          addr = "[::]";
-                          port = 80;
-                        }
-                      ];
-                      inherit locations;
-                      extraConfig = accessPolicies.tailnetOrNebula.serverGuard + svc.http.extraConfig;
-                    })
-                    (mkVHost ejoName internalTLS {
-                      listen = nebulaListen;
-                      globalRedirect = tsName;
-                      redirectCode = 308;
-                    })
-                  ]
-                else
-                  (optional e.nebula (
-                    mkVHost ejoName internalTLS {
-                      listen = nebulaListen;
-                      inherit locations;
-                      inherit (svc.http) extraConfig;
-                    }
-                  ))
-                  ++ (optional e.tailnet (
-                    mkVHost tsName acmeTLS {
-                      inherit locations;
-                      extraConfig = accessPolicies.tailnet.serverGuard + svc.http.extraConfig;
-                    }
-                  ))
-              )
-              ++ (optional e.public (
-                mkVHost svc.public.domain acmeTLS {
-                  inherit locations;
-                  inherit (svc.http) extraConfig;
-                }
-              ));
-            vhostDefinitions = services |> mapAttrsToList mkServiceVHosts |> concatLists;
-            vhostNames = vhostDefinitions |> map (vhost: toLower vhost.name);
-          in
-          assert assertMsg (
-            (vhostNames |> length) == (vhostNames |> unique |> length)
-          ) "Mesh service virtual host names must be unique on each host";
-          vhostDefinitions |> listToAttrs;
+                extraConfig =
+                  optionalString (plane != "public")
+                    "if ($deny_${if canonical then "both" else plane}) { return 403; }\n"
+                  + svc.http.extraConfig;
+              };
+        }
+      )
+    );
+in
+{
+  imports = [ ./options.nix ];
 
-        appendHttpConfig = mkIf hasTailnetService (
-          accessPolicies
-          |> attrValues
-          |> map (policy: policy.httpConfig)
-          |> concatStringsSep "\n"
-        );
-      };
+  config = mkIf (sites != [ ]) {
+    assertions = [
+      {
+        assertion = sites |> map (site: toLower site.name) |> allUnique;
+        message = "HTTP endpoints must have unique hostnames on this instance.";
+      }
+    ];
+    security.serviceCertificates =
+      sites
+      |> map (
+        site:
+        nameValuePair site.name {
+          inherit (site) issuer;
+        }
+      )
+      |> listToAttrs;
 
-    mesh.surfaces = {
-      nebula.allowedTCPPorts = mkIf hasNebulaVHost [
-        80
-        443
-      ];
-      tailnet.allowedTCPPorts = mkIf hasTailnetService [
-        80
-        443
-      ];
-      public.allowedTCPPorts = mkIf hasPublicService [
-        80
-        443
-      ];
+    # Exact listeners need the local addresses, including completed IPv6 DAD.
+    systemd.services.nginx = mkIf config.boot.isNspawnContainer {
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
     };
 
-    sops.secrets.nebula-domain-key = mkIf hasNebulaVHost {
-      sopsFile = ./esper-ejo.key;
-      format = "binary";
-      owner = "nginx";
+    services.nginx = {
+      enable = true;
+      recommendedProxySettings = true;
+      recommendedTlsSettings = mkDefault true;
+
+      appendHttpConfig =
+        let
+          internal = meshLib.prefixes networks "internal";
+          tailnet = meshLib.prefixes networks "tailnet";
+        in
+        {
+          inherit internal tailnet;
+          both = internal ++ tailnet;
+        }
+        |> mapAttrsToList (
+          policy: sources: ''
+            geo $realip_remote_addr $deny_${policy} {
+              default 1;
+              ${sources |> map (prefix: "${prefix} 0;") |> concatStringsSep "\n"}
+            }
+          ''
+        )
+        |> concatStringsSep "\n";
+
+      virtualHosts = {
+        mesh-default = {
+          serverName = "_";
+          default = true;
+          rejectSSL = true;
+          listenAddresses = sites |> concatMap (site: site.listenAddresses) |> unique;
+          extraConfig = "return 444;";
+        };
+      }
+      // (
+        sites
+        |> map (
+          site:
+          let
+            cert = config.security.serviceCertificates.${site.name};
+          in
+          nameValuePair site.name (
+            site.settings
+            // {
+              inherit (site) listenAddresses;
+              forceSSL = true;
+              redirectCode = 308;
+              sslCertificate = cert.certificateFile;
+              sslCertificateKey = cert.keyFile;
+            }
+          )
+        )
+        |> listToAttrs
+      );
     };
   };
 }
