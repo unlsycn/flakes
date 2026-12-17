@@ -172,24 +172,12 @@
 
           formatter = pkgs.nixfmt;
 
-          apps.update-nebula-certs = {
-            type = "app";
-            program = "${pkgs.callPackage ./scripts/update-nebula-certs.nix { }}/bin/update-nebula-certs";
-            meta.description = "Regenerate Nebula certificates and the topology lock file";
-          };
-
           pre-commit = {
             check.enable = false;
             settings = {
               hooks = {
                 nixfmt = {
                   enable = true;
-                };
-                nebula-certs = {
-                  enable = true;
-                  name = "nebula-certs";
-                  entry = config.apps.update-nebula-certs.program;
-                  pass_filenames = false;
                 };
               };
             };
@@ -202,8 +190,9 @@
               home-manager
               nvfetcher
               sops
+              inputs'.cryonet.packages.default
+              bird3
               disko
-              nebula
               deploy-rs
             ];
 
