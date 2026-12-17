@@ -5,9 +5,9 @@
 }:
 with lib;
 {
-  config = mkIf config.systemd.network.enable {
+  config = mkIf (config.host.enable && config.systemd.network.enable) {
     systemd.network = {
-      wait-online.enable = if config.networking.networkmanager.enable then false else true;
+      wait-online.enable = !config.networking.networkmanager.enable;
 
       networks = {
         "99-ethernet-default-dhcp" = {

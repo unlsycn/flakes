@@ -6,10 +6,7 @@
 }:
 with lib;
 {
-  options.services.zfs.enable = mkOption {
-    type = types.bool;
-    default = false;
-  };
+  options.services.zfs.enable = mkEnableOption "ZFS kernel selection and pool maintenance";
 
   config = mkIf config.services.zfs.enable {
     boot.zfs.package = mkDefault pkgs.zfs_unstable;

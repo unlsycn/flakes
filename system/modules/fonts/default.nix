@@ -6,7 +6,7 @@
 }:
 with lib;
 {
-  config = lib.mkIf config.hasGraphicalEnvironment {
+  config = mkIf config.graphical.enable {
     fonts = {
       packages = with pkgs; [
         maple-mono.truetype

@@ -2,59 +2,26 @@
   config,
   lib,
   user,
-  pkgs,
-  inputs,
   ...
 }:
 with lib;
 {
-  imports = [ inputs.jovian-nixos.nixosModules.default ];
-
-  options = {
-    handheld = mkOption {
-      type = types.submodule {
-        options = {
-          enable = mkOption {
-            type = types.bool;
-            default = false;
-          };
-          hhd.enable = mkOption {
-            type = types.bool;
-            default = false;
-          };
-        };
-      };
-      default = { };
-    };
+  options.handheld = {
+    enable = mkEnableOption "the handheld gaming environment";
+    hhd.enable = mkEnableOption "Handheld Daemon and its controller and power management integration";
   };
 
   config = mkMerge [
     (mkIf config.handheld.enable {
-      services.desktopManager.gnome.enable = true;
-
-      jovian = {
-        steam = {
-          enable = true;
-          autoStart = true;
-          user = user;
-          desktopSession = "gnome";
-          inputMethod = {
-            # FIXME
-            enable = false;
-            methods = [ "pinyin" ];
-          };
-        };
-        steamos.useSteamOSConfig = true;
-        decky-loader = {
-          enable = true;
-          user = user;
-          extraPackages = with pkgs; [
-            ryzenadj
-          ];
-        };
+      graphical.enable = true;
+      services = {
+        desktopManager.gnome.enable = true;
+        sunshine.enable = mkDefault true;
+        printing.enable = mkDefault true;
+        blueman.enable = mkDefault true;
       };
 
-      # disable GNOME IBUS seervice to prevent DBUS collision
+      # Disable GNOME IBus services to prevent a D-Bus collision.
       systemd.user.services."org.freedesktop.IBus.session.GNOME".enable = false;
       systemd.user.services."org.freedesktop.IBus.session.generic".enable = false;
 
@@ -63,18 +30,18 @@ with lib;
         config.users.users.${user}.home
       }/.local/share/Steam/.cef-enable-remote-debugging".f =
         {
-          user = user;
+          inherit user;
           group = "users";
         };
     })
     (mkIf config.handheld.hhd.enable {
-      boot = lib.mkIf config.services.tlp.enable {
+      boot = mkIf config.services.tlp.enable {
         kernelModules = [ "acpi_call" ];
         extraModulePackages = with config.boot.kernelPackages; [ acpi_call ];
       };
       services.handheld-daemon = {
         enable = true;
-        user = user;
+        inherit user;
         ui.enable = true;
         adjustor = {
           enable = true;

@@ -7,11 +7,7 @@ with lib;
       default = config.isBuildServer;
       description = "Server host";
     };
-    isBuildServer = mkOption {
-      type = types.bool;
-      default = false;
-      description = "Build server host";
-    };
+    isBuildServer = mkEnableOption "dedicated build server scheduling";
   };
 
   config = mkIf (config.isServer && !config.isBuildServer) {

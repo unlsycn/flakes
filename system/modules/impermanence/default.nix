@@ -1,19 +1,16 @@
 {
   lib,
-  user,
+  config,
   inputs,
   ...
 }:
 with lib;
 {
   imports = [ inputs.impermanence.nixosModules.impermanence ];
-  environment.persistence."/persist" = {
+  config.environment.persistence."/persist" = mkIf config.host.enable {
     enable = mkDefault false;
     hideMounts = true;
     files = [ "/etc/machine-id" ];
     directories = [ "/var" ];
-    users.${user} = {
-      directories = [ ".nix" ];
-    };
   };
 }

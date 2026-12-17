@@ -1,12 +1,11 @@
 {
   config,
   lib,
-  user,
   ...
 }:
 with lib;
 {
-  config = lib.mkIf config.networking.networkmanager.enable {
+  config = mkIf config.networking.networkmanager.enable {
     networking.networkmanager = {
       wifi.backend = "iwd";
 
@@ -16,7 +15,6 @@ with lib;
       ];
     };
 
-    users.users.${user}.extraGroups = [ "networkmanager" ];
     environment.persistence."/persist" = {
       directories = [ "/etc/NetworkManager/system-connections" ];
     };

@@ -2,7 +2,6 @@
   config,
   inputs,
   pkgs,
-  user,
   lib,
   ...
 }:
@@ -48,8 +47,6 @@ in
       };
     };
     services.nginx.clientMaxBodySize = "1024m";
-
-    users.users.${user}.extraGroups = [ "foundryvtt" ];
 
     mesh.surfaces.nebula.allowedTCPPorts = mkIf (!config.services.nginx.enable) [ cfg.port ];
   };

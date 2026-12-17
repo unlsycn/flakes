@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  user,
   ...
 }:
 with lib;
@@ -49,13 +48,5 @@ in
       |> mapAttrs (_: offsets: { ports = offsets |> map (offset: cfg.settings.port + offset); })
     );
 
-    users.users.${user}.extraGroups = [ "uinput" ];
-
-    environment.persistence."/persist".users.${user}.directories = [
-      {
-        directory = ".config/sunshine";
-        mode = "0700";
-      }
-    ];
   };
 }

@@ -49,7 +49,9 @@ in
               sshKeys = ssh-keys |> readFile |> splitString "\n";
             };
             modules = attrValues self.nixosModules ++ [
-              ../system/hosts/${system}/${host}
+              { host.enable = true; }
+              ./hosts/${system}/${host}
+              ./modules/handheld/jovian.nix
               disko.nixosModules.disko
               sops-nix.nixosModules.sops
               home-manager.nixosModules.home-manager
