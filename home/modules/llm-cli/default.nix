@@ -155,7 +155,7 @@ in
     home.packages = optionals cfg.humanize.monitor.enable [ pkgs.humanize.humanizeWrapper ];
 
     sops.secrets.senesperejo-client-key = mkIf config.sops.control.deploySecrets {
-      sopsFile = ../../../system/modules/cliproxyapi/secrets.yaml;
+      sopsFile = ../../../system/modules/cliproxyapi/client.yaml;
       key = "client-key";
     };
 

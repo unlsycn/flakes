@@ -164,7 +164,7 @@ in
       |> map (
         key:
         nameValuePair "cliproxyapi-${key}" {
-          sopsFile = ./secrets.yaml;
+          sopsFile = if key == "client-key" then ./client.yaml else ./secrets.yaml;
           inherit key;
           restartUnits = [ "cliproxyapi.service" ];
         }
