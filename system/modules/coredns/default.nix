@@ -1,99 +1,68 @@
 {
   config,
   lib,
-  topology,
+  networks,
   pkgs,
+  topology,
   ...
 }:
 with lib;
 let
-  cfg = config.mesh;
-
-  nodes = topology |> filterAttrs (_: n: n ? nebula);
-
-  authoritativeNameservers =
-    nodes
-    |> filterAttrs (_: n: n.roles |> elem "lighthouse")
-    |> attrNames
-    |> map (nodeName: "${nodeName}.${cfg.nebula.domain}.");
-
-  nebulaNodeRecords =
-    nodes |> mapAttrsToList (nodeName: n: "${nodeName}.${cfg.nebula.domain}. IN A ${n.nebula.ip}");
-
-  nebulaServiceRecords =
-    nodes
-    |> mapAttrsToList (
-      _: n:
-      n.services
-      |> filterAttrs (_: svc: svc.exposure.nebula)
-      |> mapAttrsToList (svcName: _: "${svcName}.${cfg.nebula.domain}. IN A ${n.nebula.ip}")
-    )
-    |> flatten;
-
-  tsScopedRecords =
-    nodes
-    |> mapAttrsToList (
-      _: n:
-      n.services
-      |> filterAttrs (_: svc: svc.singleDomain && svc.exposure.nebula && svc.exposure.tailnet)
-      # Publish plane-local A records instead of CNAMEs into MagicDNS:
-      # https://github.com/tailscale/tailscale/issues/7650
-      # https://github.com/tailscale/tailscale/issues/5033
-      |> mapAttrsToList (svcName: _: "${svcName}.${cfg.tailnet.domain}. IN A ${n.nebula.ip}")
-    )
-    |> flatten;
-
-  mkZoneFile =
-    domain: records:
-    pkgs.writeText "${replaceStrings [ "." ] [ "-" ] domain}.zone" ''
-      $ORIGIN ${domain}.
-      $TTL 3600
-      @ IN SOA ${authoritativeNameservers |> head} admin.unlsycn.com. (
-        1
-        3600
-        600
-        86400
-        60
-      )
-      ${authoritativeNameservers |> map (nameserver: "@ IN NS ${nameserver}") |> concatStringsSep "\n"}
-      ${records |> concatStringsSep "\n"}
-    '';
+  local = config.mesh.internal;
 in
 {
-  config = mkIf (cfg.nebula.enable && (cfg.roles |> elem "lighthouse")) {
-    services.coredns = {
-      enable = true;
-      config = ''
-        ${cfg.nebula.domain} {
-          bind ${cfg.nebula.ip}
-          file ${mkZoneFile cfg.nebula.domain (nebulaNodeRecords ++ nebulaServiceRecords)}
-          log
-          errors
-        }
-
-        ${cfg.tailnet.domain} {
-          bind ${cfg.nebula.ip}
-          file ${mkZoneFile cfg.tailnet.domain tsScopedRecords}
-          log
-          errors
-        }
-      '';
-    };
-
-    systemd.services.coredns =
+  config = mkIf (local.enable && config.services.coredns.enable) {
+    services.coredns.config =
       let
-        nebulaUnits =
-          config.services.nebula.networks
-          |> filterAttrs (_: network: network.enable && network.isLighthouse)
-          |> attrNames
-          |> map (name: "nebula@${name}.service");
-      in
-      {
-        wants = nebulaUnits;
-        after = nebulaUnits;
-      };
+        nodes = topology.nodes |> filterAttrs (_: n: n ? internal);
+        published = topology.services |> attrValues |> filter (svc: svc.endpoints ? internal);
+        records =
+          host: addresses:
+          addresses |> map (addr: "${host}. IN ${if hasInfix ":" addr then "AAAA" else "A"} ${addr}");
+        zone =
+          domain: lines:
+          let
+            nameservers =
+              nodes
+              |> filterAttrs (_: n: n.internal.dns)
+              |> attrNames
+              |> map (name: "${name}.${networks.internal.domain}.");
+            file = pkgs.writeText "${domain}.zone" ''
+              $ORIGIN ${domain}.
+              $TTL 300
+              @ IN SOA ${head nameservers} admin.unlsycn.com. ( 1 3600 600 86400 60 )
+              ${nameservers |> map (ns: "@ IN NS ${ns}") |> concatStringsSep "\n"}
+              ${lines |> concatStringsSep "\n"}
+            '';
+          in
+          ''
+            ${domain} {
+              bind ${local.addresses.v4} ${local.addresses.v6}
+              file ${file}
+              errors
+            }
+          '';
 
-    mesh.surfaces.nebula = {
+        machines =
+          nodes
+          |> mapAttrsToList (
+            name: n: records "${name}.${networks.internal.domain}" (attrValues n.internal.addresses)
+          )
+          |> concatLists;
+        services =
+          published |> concatMap (s: records s.endpoints.internal.host s.endpoints.internal.target.addresses);
+        aliases =
+          published
+          |> filter (s: s.singleDomain or false)
+          |> concatMap (s: records s.endpoints.tailnet.host s.endpoints.internal.target.addresses);
+      in
+      zone networks.internal.domain (machines ++ services) + zone networks.tailnet.domain aliases;
+
+    systemd.services.coredns = {
+      after = [ "systemd-networkd.service" ];
+      serviceConfig.Restart = "on-failure";
+    };
+    mesh.surfaces.internal.firewall = {
       allowedTCPPorts = [ 53 ];
       allowedUDPPorts = [ 53 ];
     };
