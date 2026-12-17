@@ -116,7 +116,7 @@ in
 
     mesh.services.headscale = {
       exposure.public = true;
-      publicDomain = tcfg.controlHost;
+      public.domain = tcfg.controlHost;
       http.locations."/" = {
         proxyPass = "http://${hsCfg.address}:${toString hsCfg.port}";
         proxyWebsockets = true;

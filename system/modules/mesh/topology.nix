@@ -47,7 +47,7 @@ with lib;
           |> mapAttrs' (
             _: svc:
             nameValuePair svc.serviceName {
-              inherit (svc) singleDomain publicDomain;
+              inherit (svc) singleDomain public;
               hosts = meshLib.serviceHosts host.config.mesh svc;
               exposure = { inherit (svc.exposure) nebula tailnet public; };
               http = meshLib.servesHttp svc;

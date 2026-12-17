@@ -305,44 +305,10 @@ in
                     null;
               };
 
-              publicDomain = mkOption {
+              public.domain = mkOption {
                 type = types.nullOr types.str;
                 default = null;
                 description = "Custom public domain for public exposure";
-              };
-
-              http = {
-                internalPort = mkOption {
-                  type = types.nullOr types.port;
-                  default = null;
-                  description = "Port where the HTTP service is listening locally";
-                };
-
-                internalAddress = mkOption {
-                  type = types.nullOr types.str;
-                  default = if config.http.internalPort != null then "127.0.0.1" else null;
-                  description = "Address where the HTTP service is listening locally";
-                };
-
-                locations = mkOption {
-                  type = types.attrs;
-                  default =
-                    if config.http.internalAddress != null && config.http.internalPort != null then
-                      {
-                        "/" = {
-                          proxyPass = "http://${config.http.internalAddress}:${toString config.http.internalPort}/";
-                        };
-                      }
-                    else
-                      { };
-                  description = "Nginx location configurations; non-empty means the service publishes HTTP";
-                };
-
-                extraConfig = mkOption {
-                  type = types.lines;
-                  default = "";
-                  description = "Extra configuration for the nginx virtual host";
-                };
               };
 
               tcp.ports = mkOption {

@@ -1,24 +1,25 @@
 { config, lib, ... }:
+with lib;
 let
   needsAcmeDns01 =
     config.services.nginx.enable
-    && (config.services.nginx.virtualHosts |> lib.attrValues |> lib.any (v: v.enableACME));
+    && (config.services.nginx.virtualHosts |> attrValues |> any (v: v.enableACME));
 in
 {
   security = {
     pki.certificateFiles = [ ./root-ca.crt ];
-    acme = lib.mkIf needsAcmeDns01 {
+    acme = mkIf needsAcmeDns01 {
       acceptTerms = true;
       defaults = {
         email = "unlsycn@unlsycn.com";
         dnsProvider = "cloudflare";
-        dnsResolver = "${config.networking.nameservers |> lib.head}:53";
+        dnsResolver = mkDefault "1.1.1.1:53";
         environmentFile = config.sops.secrets.dns-env.path;
       };
     };
   };
 
-  sops.secrets.dns-env = lib.mkIf needsAcmeDns01 {
+  sops.secrets.dns-env = mkIf needsAcmeDns01 {
     sopsFile = ./dns.env;
     format = "dotenv";
   };

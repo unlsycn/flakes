@@ -3,7 +3,7 @@
   # Only GitHub App deliveries are public; the CI UI stays on the mesh.
   mesh.services.webhook = {
     exposure.public = true;
-    publicDomain = "webhook.unlsycn.com";
+    public.domain = "webhook.unlsycn.com";
     http.locations = {
       "= /webhooks/github" = {
         proxyPass = "http://127.0.0.1:${toString config.services.nixbot.port}";

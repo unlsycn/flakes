@@ -81,8 +81,8 @@ in
           cfg.services
           |> mapAttrsToList (
             name: svc: {
-              assertion = !(svc.exposure.public && meshLib.servesHttp svc) || svc.publicDomain != null;
-              message = "mesh.services.${name}.exposure.public requires publicDomain when publishing HTTP";
+              assertion = !(svc.exposure.public && meshLib.servesHttp svc) || svc.public.domain != null;
+              message = "mesh.services.${name}.exposure.public requires public.domain when publishing HTTP";
             }
           )
         )

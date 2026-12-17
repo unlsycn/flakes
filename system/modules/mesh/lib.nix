@@ -13,7 +13,7 @@ rec {
       nebula = "${svc.serviceName}.${meshCfg.nebula.domain}";
       tailnet = "${svc.serviceName}.${meshCfg.tailnet.domain}";
     }
-    // optionalAttrs (svc.publicDomain != null) { public = svc.publicDomain; };
+    // optionalAttrs (svc.public.domain != null) { public = svc.public.domain; };
 
   enabledNetworks = svc: networks |> filter (network: svc.exposure.${network});
 

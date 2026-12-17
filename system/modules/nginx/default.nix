@@ -13,6 +13,8 @@ let
   hasPublicService = services |> attrValues |> any (s: s.exposure.public);
 in
 {
+  imports = [ ./options.nix ];
+
   config = mkIf (services != { }) {
     services.nginx =
       let
@@ -81,6 +83,13 @@ in
               _: svc:
               let
                 e = svc.exposure;
+                # Let nginx evaluate each location in its native submodule.
+                locations =
+                  svc.http.locations
+                  |> mapAttrs (
+                    _: location: _:
+                    location
+                  );
                 tsName = "${svc.serviceName}.${cfg.tailnet.domain}";
                 ejoName = "${svc.serviceName}.${cfg.nebula.domain}";
               in
@@ -108,7 +117,7 @@ in
                           port = 80;
                         }
                       ];
-                      inherit (svc.http) locations;
+                      inherit locations;
                       extraConfig = accessPolicies.tailnetOrNebula.serverGuard + svc.http.extraConfig;
                     })
                     (mkVHost ejoName internalTLS {
@@ -121,19 +130,21 @@ in
                   (optional e.nebula (
                     mkVHost ejoName internalTLS {
                       listen = nebulaListen;
-                      inherit (svc.http) locations extraConfig;
+                      inherit locations;
+                      inherit (svc.http) extraConfig;
                     }
                   ))
                   ++ (optional e.tailnet (
                     mkVHost tsName acmeTLS {
-                      inherit (svc.http) locations;
+                      inherit locations;
                       extraConfig = accessPolicies.tailnet.serverGuard + svc.http.extraConfig;
                     }
                   ))
               )
               ++ (optional e.public (
-                mkVHost svc.publicDomain acmeTLS {
-                  inherit (svc.http) locations extraConfig;
+                mkVHost svc.public.domain acmeTLS {
+                  inherit locations;
+                  inherit (svc.http) extraConfig;
                 }
               ));
             vhostDefinitions = services |> mapAttrsToList mkServiceVHosts |> concatLists;
