@@ -1,13 +1,13 @@
 {
   self,
   lib,
+  meshLib,
   ...
 }:
 with lib;
 {
   flake.mesh-topology =
     let
-      meshLib = import ../system/modules/mesh/lib.nix { inherit lib; };
       meshHosts =
         self.nixosConfigurations
         |> filterAttrs (

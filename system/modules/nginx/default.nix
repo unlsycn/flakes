@@ -1,8 +1,12 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  meshLib,
+  ...
+}:
 with lib;
 let
   cfg = config.mesh;
-  meshLib = import ../mesh/lib.nix { inherit lib; };
   services = cfg.services |> filterAttrs (_: svc: meshLib.servesHttp svc && meshLib.isExposed svc);
   hasNebulaVHost = services |> attrValues |> any (s: s.exposure.nebula);
   hasTailnetService = services |> attrValues |> any (s: s.exposure.tailnet);

@@ -133,7 +133,6 @@
         ./home
         ./outputs/nixos.nix
         ./outputs/home.nix
-        ./outputs/topology.nix
         inputs.git-hooks.flakeModule
       ];
       _module.args = { inherit user; };

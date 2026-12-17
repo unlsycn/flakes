@@ -1,7 +1,7 @@
 {
   config,
   lib,
-  inputs,
+  topology,
   pkgs,
   ...
 }:
@@ -9,7 +9,7 @@ with lib;
 let
   cfg = config.mesh;
 
-  nodes = inputs.self.mesh-topology |> filterAttrs (_: n: n ? nebula);
+  nodes = topology |> filterAttrs (_: n: n ? nebula);
 
   authoritativeNameservers =
     nodes

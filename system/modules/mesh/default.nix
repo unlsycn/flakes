@@ -2,12 +2,12 @@
   config,
   options,
   lib,
+  meshLib,
   ...
 }:
 with lib;
 let
   cfg = config.mesh;
-  meshLib = import ./lib.nix { inherit lib; };
 in
 {
   imports = [

@@ -2,7 +2,7 @@
   config,
   lib,
   pkgs,
-  inputs,
+  topology,
   ...
 }:
 with lib;
@@ -11,7 +11,7 @@ let
   nebulaName = cfg.nebula.networkName;
   nebulaCfg = config.services.nebula.networks.${nebulaName};
 
-  nodes = inputs.self.mesh-topology |> attrValues |> filter (n: n ? nebula);
+  nodes = topology |> attrValues |> filter (n: n ? nebula);
   generatedDir = ../../hosts/${pkgs.stdenv.hostPlatform.system}/${config.networking.hostName}/_generated;
   nebulaCert = generatedDir + "/nebula.crt";
   nebulaKey = generatedDir + "/nebula.key";

@@ -2,7 +2,7 @@
   config,
   lib,
   pkgs,
-  inputs,
+  topology,
   ...
 }:
 with lib;
@@ -17,7 +17,7 @@ let
   extraRecordsPath = "${dataDir}/extra-records.json";
 
   tailnetServiceIntent =
-    inputs.self.mesh-topology
+    topology
     |> filterAttrs (_: host: host ? tailnet.client)
     |> mapAttrsToList (
       hostName: host:

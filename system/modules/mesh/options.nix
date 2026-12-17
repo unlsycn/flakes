@@ -1,6 +1,7 @@
 {
   lib,
   config,
+  networks,
   ...
 }:
 with lib;
@@ -85,21 +86,21 @@ in
       networkName = mkOption {
         type = types.str;
         readOnly = true;
-        default = "senesperejo";
+        default = networks.internal.name;
         description = "Name of the mesh Nebula network";
       };
 
       domain = mkOption {
         type = types.str;
         readOnly = true;
-        default = "esper.ejo";
+        default = networks.internal.domain;
         description = "Internal domain for the nebula mesh";
       };
 
       cidr = mkOption {
         type = types.str;
         readOnly = true;
-        default = "10.122.133.0/24";
+        default = networks.internal.prefixes.v4;
         description = "The CIDR block of the network";
       };
 
@@ -128,14 +129,14 @@ in
       domain = mkOption {
         type = types.str;
         readOnly = true;
-        default = "ts.unlsycn.com";
+        default = networks.tailnet.domain;
         description = "Headscale MagicDNS base domain and Tailnet service namespace";
       };
 
       controlHost = mkOption {
         type = types.str;
         readOnly = true;
-        default = "tailnet.unlsycn.com";
+        default = networks.tailnet.controlHost;
         description = "Public Headscale control-plane hostname";
       };
 
@@ -143,14 +144,14 @@ in
         v4 = mkOption {
           type = types.str;
           readOnly = true;
-          default = "100.122.0.0/16";
+          default = networks.tailnet.prefixes.v4;
           description = "Static Tailnet IPv4 prefix";
         };
 
         v6 = mkOption {
           type = types.str;
           readOnly = true;
-          default = "fd7a:115c:a1e0::/48";
+          default = networks.tailnet.prefixes.v6;
           description = "Static Tailnet IPv6 prefix";
         };
       };
@@ -159,14 +160,14 @@ in
         v4 = mkOption {
           type = types.str;
           readOnly = true;
-          default = "100.100.100.100/32";
+          default = networks.tailnet.servicePrefixes.v4;
           description = "Tailscale client-local IPv4 service prefix";
         };
 
         v6 = mkOption {
           type = types.str;
           readOnly = true;
-          default = "fd7a:115c:a1e0::53/128";
+          default = networks.tailnet.servicePrefixes.v6;
           description = "Tailscale client-local IPv6 service prefix";
         };
       };
