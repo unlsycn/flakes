@@ -49,7 +49,7 @@ in
             config = mkIf config.managed {
               specialArgs.inputs = {
                 inherit (inputs)
-
+                  cryonet
                   foundryvtt
                   harmonia
                   impermanence

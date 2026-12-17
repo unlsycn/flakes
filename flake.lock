@@ -80,6 +80,30 @@
         "type": "github"
       }
     },
+    "cryonet": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1797531575,
+        "narHash": "sha256-3pOJiXiKv53+VDA/oCKY8Rqbvy92L0DAvzd/CmK2cMk=",
+        "owner": "unlsycn",
+        "repo": "cryonet",
+        "rev": "b231a087fcbe74d609b1efd08efed158269723c4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "unlsycn",
+        "repo": "cryonet",
+        "type": "github"
+      }
+    },
     "deploy-rs": {
       "inputs": {
         "flake-compat": "flake-compat",
@@ -618,6 +642,7 @@
       "inputs": {
         "catppuccin": "catppuccin",
         "cliproxyapi-models": "cliproxyapi-models",
+        "cryonet": "cryonet",
         "deploy-rs": "deploy-rs",
         "disko": "disko",
         "flake-parts": "flake-parts",
@@ -660,6 +685,27 @@
       "original": {
         "owner": "ndom91",
         "repo": "rose-pine-hyprcursor",
+        "type": "github"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "cryonet",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792653800,
+        "narHash": "sha256-E8zFJilWlORqzIUJizyhZ/0WKBOizuM6s1nRSgPRomo=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "5f267b7f323a4d6df0b9c0e3eaa043cbe85386f2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
         "type": "github"
       }
     },

@@ -6,6 +6,11 @@
     # contour and zotero are broken until nixpkgs PRs #569719 and #569006 land
     nixpkgs-pin.url = "github:NixOS/nixpkgs/ef34387ddd751e1ab8857adf4676492d32eb24ec";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    cryonet = {
+      url = "github:unlsycn/cryonet";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+    };
     impermanence = {
       url = "github:nix-community/impermanence";
       inputs = {
