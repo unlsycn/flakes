@@ -27,11 +27,10 @@
 
   services.zfs.enable = true;
 
+  services.tailscale.enable = true;
   mesh = {
-    id = 34;
-    roles = [ "node" ];
-    tailnet.enable = true;
-    surfaces.public.interfaces = [ "eth0" ];
+    internal.id = 34;
+    surfaces.physical.binding.interfaces = [ "eth0" ];
   };
 
   networking.hostId = "e018667a";

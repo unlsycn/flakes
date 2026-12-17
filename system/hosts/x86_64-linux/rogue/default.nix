@@ -39,9 +39,13 @@
 
   services.asusd.enable = true;
 
+  services.tailscale.enable = true;
   mesh = {
-    id = 77;
-    tailnet.enable = true;
+    internal.id = 77;
+    surfaces.physical.binding.interfaces = [
+      "wl*"
+      "en*"
+    ];
   };
 
   jovian = {

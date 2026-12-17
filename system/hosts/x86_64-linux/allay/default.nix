@@ -41,19 +41,10 @@
     zfs.enable = true;
   };
 
+  services.tailscale.enable = true;
   mesh = {
-    id = 72;
-    tailnet.enable = true;
-    nebula = {
-      mimic.enable = true;
-      portRotation = {
-        enable = true;
-        pool = {
-          from = 38000;
-          to = 38999;
-        };
-      };
-    };
+    internal.id = 72;
+    services.sunshine.exposure.public = true;
   };
 
   networking.hostId = "7715be29";

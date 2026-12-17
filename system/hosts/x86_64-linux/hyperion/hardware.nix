@@ -229,7 +229,7 @@
     };
   };
 
-  mesh.surfaces.public.interfaces = [
+  mesh.surfaces.physical.binding.interfaces = [
     config.systemd.network.links."10-lan0".linkConfig.Name
     config.systemd.network.links."10-wlan0".linkConfig.Name
   ];

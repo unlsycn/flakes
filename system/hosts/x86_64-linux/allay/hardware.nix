@@ -174,7 +174,9 @@
     linkConfig.Name = "wlan0";
   };
 
-  mesh.surfaces.public.interfaces = [ config.systemd.network.links."10-wlan0".linkConfig.Name ];
+  mesh.surfaces.physical.binding.interfaces = [
+    config.systemd.network.links."10-wlan0".linkConfig.Name
+  ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
