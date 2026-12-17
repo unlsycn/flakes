@@ -17,7 +17,7 @@ in
       admins = [ "github:unlsycn" ];
       statusContextPrefix = "nixbot";
       useHTTPS = true;
-      webhookBaseUrl = "https://webhook.unlsycn.com/";
+      webhookBaseUrl = "https://${config.mesh.services.webhook.public.domain}/";
       nginx.enable = false;
       github = {
         enable = true;
@@ -33,6 +33,10 @@ in
 
     # With upstream nginx disabled the socket defaults to a wildcard TCP listener.
     systemd.sockets.nixbot.socketConfig.ListenStream = mkForce "127.0.0.1:${toString cfg.port}";
+    systemd.services.nixbot = mkIf config.sops.useSystemdActivation {
+      requires = [ "sops-install-secrets.service" ];
+      after = [ "sops-install-secrets.service" ];
+    };
 
     environment.persistence."/persist".directories = [
       {
@@ -42,6 +46,22 @@ in
         mode = "0700";
       }
     ];
+
+    # Only GitHub App deliveries are public; the CI UI stays on the mesh.
+    mesh.services.webhook = {
+      exposure.public = true;
+      public.domain = "webhook.unlsycn.com";
+      http.locations = {
+        "= /webhooks/github" = {
+          proxyPass = "http://127.0.0.1:${toString cfg.port}";
+          extraConfig = ''
+            client_max_body_size 25m;
+            proxy_read_timeout 120s;
+          '';
+        };
+        "/".return = "404";
+      };
+    };
 
     mesh.services.build = {
       singleDomain = true;
@@ -62,11 +82,6 @@ in
             proxy_buffering off;
           '';
         };
-        extraConfig = ''
-          set_real_ip_from ${config.mesh.nebula.cidr};
-          real_ip_header X-Forwarded-For;
-          real_ip_recursive on;
-        '';
       };
     };
 

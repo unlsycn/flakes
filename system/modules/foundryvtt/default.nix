@@ -8,12 +8,6 @@
 with lib;
 let
   cfg = config.services.foundryvtt;
-  # https://github.com/nix-foundryvtt/nix-foundryvtt/issues/49
-  foundryvttPackage =
-    (pkgs.callPackage "${inputs.foundryvtt}/pkgs/foundryvtt" { }).overrideAttrs
-      (_: {
-        version = "13.0.0+351";
-      });
 in
 {
   imports = [ inputs.foundryvtt.nixosModules.foundryvtt ];
@@ -27,7 +21,12 @@ in
 
   config = mkIf cfg.enable {
     services.foundryvtt = {
-      package = mkDefault foundryvttPackage;
+      # https://github.com/nix-foundryvtt/nix-foundryvtt/issues/49
+      package =
+        (pkgs.callPackage "${inputs.foundryvtt}/pkgs/foundryvtt" { }).overrideAttrs (_: {
+          version = "13.0.0+351";
+        })
+        |> mkDefault;
       hostName = "${config.mesh.services.fvtt.serviceName}.${config.mesh.tailnet.domain}";
       port = 1501;
       minifyStaticFiles = true;
@@ -38,16 +37,16 @@ in
 
     mesh.services.fvtt = {
       exposure = {
-        nebula = true;
-        tailnet = true;
+        nebula = mkDefault true;
+        tailnet = mkDefault true;
       };
-      http.locations."/" = {
-        proxyPass = "http://127.0.0.1:${cfg.port |> toString}";
-        proxyWebsockets = true;
+      http = {
+        internalPort = cfg.port;
+        locations."/".proxyWebsockets = true;
       };
     };
     services.nginx.clientMaxBodySize = "1024m";
 
-    mesh.surfaces.nebula.allowedTCPPorts = mkIf (!config.services.nginx.enable) [ cfg.port ];
+    environment.persistence."/persist".directories = [ cfg.dataDir ];
   };
 }

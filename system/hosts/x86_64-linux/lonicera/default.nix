@@ -8,8 +8,6 @@
   imports = [
     ./hardware.nix
     ./networking.nix
-    ./samba.nix
-    ./webhook.nix
   ];
 
   isServer = true;
@@ -33,7 +31,13 @@
     mihomo.enable = false;
     foundryvtt.enable = true;
     cliproxyapi.enable = true;
-    samba.enable = true;
+    samba = {
+      enable = true;
+      settings.global = {
+        "server string" = "Lonicera Via Tailnet";
+        "netbios name" = "Lonicera-SMB";
+      };
+    };
     harmonia-dev = {
       cache = {
         enable = true;
