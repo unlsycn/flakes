@@ -21,7 +21,14 @@ let
         ]))
       ];
       text = ''
-        export PYTHONPATH=${pkgs.writeTextDir "offline.py" (builtins.readFile ./offline.py)}
+        export PYTHONPATH=${
+          pkgs.linkFarm "credential-tools" {
+            "offline.py" = ./offline.py;
+            "identities.py" = ./identities.py;
+            "internal_tls.py" = ../ca/certs.py;
+            "cryonet.py" = ../cryonet/certs.py;
+          }
+        }
         exec python3 ${script} "$@"
       '';
     };
@@ -82,11 +89,31 @@ in
         );
     };
 
-  perSystem = { pkgs, ... }: {
-    apps.update-container-identities = {
-      type = "app";
-      program = getExe (tool pkgs "update-container-identities" ./identities.py [ ]);
-      meta.description = "Prepare encrypted guest identities and review SOPS recipient changes";
+  perSystem =
+    { pkgs, inputs', ... }:
+    let
+      update = tool pkgs "update-credentials" ./credentials.py [
+        pkgs.openssl
+        inputs'.cryonet.packages.default
+      ];
+    in
+    {
+      apps.update-container-identities = {
+        type = "app";
+        program = getExe (tool pkgs "update-container-identities" ./identities.py [ ]);
+        meta.description = "Prepare encrypted guest identities and review SOPS recipient changes";
+      };
+      apps.update-credentials = {
+        type = "app";
+        program = getExe update;
+        meta.description = "Synchronize container identities, SOPS recipients and certificates";
+      };
+      pre-commit.settings.hooks.credentials = {
+        enable = true;
+        name = "credentials";
+        entry = "${getExe update} --hook";
+        pass_filenames = false;
+        always_run = true;
+      };
     };
-  };
 }

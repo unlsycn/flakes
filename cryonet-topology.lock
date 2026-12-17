@@ -1,0 +1,56 @@
+{
+  "durationHours": 4320,
+  "issuer": "1b8fc4caf361f242ea718db32f1237f4b25eae20f05a9a54c8c99e590b9ebf20",
+  "name": "senesperejo",
+  "nodes": {
+    "allay": {
+      "capabilities": 0,
+      "name": "allay",
+      "public_key": "5f84248b64cd83a09ab8a1ed5fb9bdd88199e09c29eeb9f00c26b8cfb3203102",
+      "routes": [
+        "10.122.133.72/32",
+        "fd42:122:133:72::/64"
+      ]
+    },
+    "hyperion": {
+      "capabilities": 0,
+      "name": "hyperion",
+      "public_key": "d831e1a58eb8d41a9e94e7cc7f60e6450ffb039533191d5c254d704b01b57d22",
+      "routes": [
+        "10.122.133.73/32",
+        "fd42:122:133:73::/64"
+      ]
+    },
+    "lonicera": {
+      "capabilities": 0,
+      "name": "lonicera",
+      "public_key": "4ab7c9332f6f45240963b420519f03d0d2c57447cb624ad9934171af79681c1b",
+      "routes": [
+        "10.122.133.33/32",
+        "fd42:122:133:33::/64"
+      ]
+    },
+    "rogue": {
+      "capabilities": 0,
+      "name": "rogue",
+      "public_key": "246e37acfe69f4290a629d55b30a96a5800ed8116f87ffcdec551a34c6c34026",
+      "routes": [
+        "10.122.133.77/32",
+        "fd42:122:133:77::/64"
+      ]
+    },
+    "sashimi": {
+      "capabilities": 0,
+      "name": "sashimi",
+      "public_key": "6d812281d5bd552984b1bcd4e632257ecd119bf556f4a7579ccd3755e02afc3b",
+      "routes": [
+        "10.122.133.34/32",
+        "fd42:122:133:34::/64"
+      ]
+    }
+  },
+  "prefixes": {
+    "v4": "10.122.133.0/24",
+    "v6": "fd42:122:133::/48"
+  }
+}
