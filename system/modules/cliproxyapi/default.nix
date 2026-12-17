@@ -133,6 +133,9 @@ in
                 cfg.oauth |> filterAttrs (_: oauth: oauth.settings != { }) |> mapAttrs (_: oauth: oauth.settings);
             in
             {
+              auth-dir = mkIf config.environment.persistence."/persist".enable (
+                mkDefault "/var/lib/cliproxyapi/auth"
+              );
               # OAuth has no allowlist: exclude every catalog model not inventoried
               # in `oauth.<name>.models` so catalog refreshes cannot add any.
               excluded-models = cfg.oauth |> mapAttrs (_: oauth: oauth.excludedModels);
@@ -141,6 +144,19 @@ in
             // optionalAttrs (providerSettings != { }) { providers = providerSettings; };
         })
       ];
+    };
+
+    environment.persistence."/persist".directories = mkIf (cfg.oauth != { }) [
+      {
+        directory = cfg.settings.oauth.auth-dir;
+        inherit (cfg) user group;
+        mode = "0700";
+      }
+    ];
+
+    systemd.services.cliproxyapi = mkIf config.sops.useSystemdActivation {
+      requires = [ "sops-install-secrets.service" ];
+      after = [ "sops-install-secrets.service" ];
     };
 
     sops.secrets =

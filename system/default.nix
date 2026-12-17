@@ -53,7 +53,6 @@ in
               ./hosts/${system}/${host}
               ./modules/handheld/jovian.nix
               disko.nixosModules.disko
-              sops-nix.nixosModules.sops
               home-manager.nixosModules.home-manager
               (self.lib.buildConfigurationPhases.genHomeModuleForHost {
                 inherit user;

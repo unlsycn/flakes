@@ -21,6 +21,7 @@ in
         };
     in
     {
+      containerPrefix = string "10.231.0.0/16";
       internal = {
         name = string "senesperejo";
         domain = string "esper.ejo";
