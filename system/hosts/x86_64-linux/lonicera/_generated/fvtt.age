@@ -1,0 +1,25 @@
+{
+	"data": "ENC[AES256_GCM,data:VnTs3ihmYekiPt82z6z1c+qH4q9m2gfnbiPE77AQTrdbTGW9cfunPZBHSdI7LZh+3Cs7pbycMCwdf6LCWlyIe+S/P0DiR4gyk19/VGuGWzpxGI2AjHlq4hznBlhpjTF7QvANUt8E10XbPY/e/cn6/fFo8BN1GRXM3dwbo9LGZ2BxW/Bbas6CXa2yQkMhU5tfbhDzQ+XdGQG0BKC6DOYwkbCGZbwY+8TJnrjYfmhPGi2DClrzM4MQVhdLJBNc,iv:iJY5UFXFkwgHStOoFZVN2p2iWkIcyQ2W5TanqY5Hrk4=,tag:3T4q39GHvR/G6lApQiTQlw==,type:str]",
+	"sops": {
+		"age": [
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBsK3FNNlFXYmgxbWNjYmpY\naWQxMnJ1TURiOWg1U25wL1RLL2JqbGZZNlRvCkltcGl2aUFVdlFLNEFJMnNxOHNH\nMFA3Sm5hcS9zaUw4Z09lNHhoZzgxRTgKLS0tIFM0UHV5eWpGamtnT1JaZ0R2dklB\nKzlZcUVDZU1vUGFTUDlBc25JRy94cTgKII5GkvGpqvneokmKAXEeAaS79k4as+Jr\nUBnswKjzFdW/t0poSvHB6wyL1GkphZuFkYpuMxHCax1J4EUb+DWB7w==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "age173lrtqm3yx6qzvny7z56fhqflu7e8gz6tm639n5st96nydwyq53q64s26u"
+			},
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAwWUZPZm9LaFN1TGdEckFh\nYll5QnorYktsVlk5b3RUUWpDc0FUaHpzM3l3ClpkMlpybUVlUFFTYUxBSU9ta1Bv\nLzJhelV6K0x0eVphaVpYSGpraVNsMUkKLS0tIG9SQ3JseCs3NmZLSDlzdnhpeUhV\nV2YrZVZDazJ2NnprNFNXYjl4TW1wM2sKRjyQdDmiaEbqS7T95qycVFVwWKn8MxGz\n7Exzf3BTijOkB7AwYR10vx1nKbn3rCrK3OqURlYqFLzSslD7AYJIfA==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "age1q7nwx94wx4vkwwqkp0r7qhpr4nr727u0tld69vlfq5k5zd8ejehscvfdzv"
+			}
+		],
+		"lastmodified": "2026-12-17T15:11:32Z",
+		"mac": "ENC[AES256_GCM,data:rx0PowlDYFZFlH/uHZGvbUsvvK72RiurNvP0QFFrONptxFSVL1jOOQUerpvPJHDje1OOaqvkd1T7mXa+w0OlcN8vIL7C91y/TNHa+K+sk0oB0xYxfydvA5Ap73K8Ch47LnHweiqkKCR7l4okOWDI1AUGKuSIHuD51QqHSnAI2TE=,iv:bsthRNUhB9RGurM3PP+P3fzACrBqMnLoDD4q7YZrJEI=,tag:bqv+hRk/WueUEZpRxONn6g==,type:str]",
+		"pgp": [
+			{
+				"created_at": "2026-12-17T15:11:32Z",
+				"enc": "-----BEGIN PGP MESSAGE-----\n\nhF4DpTKc/nNpEUcSAQdA0dgcMEPaboEI1S5F/ksUCl0icJghiT5VXo38elwBAV8w\nr654aibtWj5/j3K3i0pTOgKF7gYoqmno44pmNPv7dvcLA6LKRIKkkmzF3JpAi0Ov\n0l4B94sPZEWIFmyKg7tgdeMhn5I/x1twtVADHLsprFSIkimTKkCUP9tXd4EaOjP3\nsVQkNrJaLv1qFmF59dMYDW+XbkhOSw92wuynO3/9Netf5NFvG5teFhA4O3Hh3heI\n=gon+\n-----END PGP MESSAGE-----",
+				"fp": "817ecf0aa56248a2b202f8610e50958c4ccbdd9c"
+			}
+		],
+		"version": "3.13.3"
+	}
+}
