@@ -11,6 +11,7 @@ in
 {
   imports = [
     ./options.nix
+    ./internal.nix
   ];
 
   config = {

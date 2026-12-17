@@ -492,7 +492,7 @@ in
           source =
             let
               ssid = "Senesdanto";
-              systemctl = "${pkgs.systemd}/bin/systemctl";
+              systemctl = getExe' pkgs.systemd "systemctl";
             in
             pkgs.writeShellScript "toggle-mihomo" ''
               INTERFACE=$1
@@ -511,6 +511,10 @@ in
         }
       ];
     };
+
+    systemd.services.mihomo.serviceConfig.ExecStopPost = mkIf config.services.resolved.enable [
+      "-${getExe' pkgs.systemd "resolvectl"} flush-caches"
+    ];
 
     # networkd purges foreign policy rules on resume, killing TUN auto-route (lookup 2022)
     systemd.network = mkIf (config.systemd.network.enable && cfg.tunMode) {
