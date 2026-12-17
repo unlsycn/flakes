@@ -1,148 +1,135 @@
 {
   config,
   lib,
+  managedContainers,
+  meshLib,
+  networks,
   ...
 }:
 with lib;
 let
-  cfg = config.mesh;
-  tcfg = cfg.tailnet;
-  tsCfg = config.services.tailscale;
-
-  isPeerRelay = cfg.roles |> elem "relay";
+  cfg = config.services.tailscale;
+  tailnet = networks.tailnet;
+  prefix = config.mesh.tailnet.routedPrefix;
+  address = meshLib.hostAddress prefix;
+  udpPorts = [ cfg.port ] ++ optional cfg.peerRelay.enable cfg.peerRelay.port;
 in
 {
-  config = mkMerge [
-    {
-      networking.nftables.extraDeletions = ''
-        table inet mesh-tailnet-anti-spoof
+  options.services.tailscale.peerRelay = {
+    enable = mkEnableOption "Tailscale Peer Relay";
+    port = mkOption {
+      type = types.port;
+      default = 24242;
+    };
+  };
 
-        delete table inet mesh-tailnet-anti-spoof
-      '';
-    }
-
-    (mkIf tcfg.enable {
-      services.tailscale = {
-        enable = true;
-
-        port = tcfg.port;
-
-        openFirewall = false;
-        extraSetFlags = [
+  config = mkIf cfg.enable {
+    services.tailscale = {
+      openFirewall = false;
+      useRoutingFeatures = mkDefault "client";
+      relayServerPort = if cfg.peerRelay.enable then cfg.peerRelay.port else "";
+      extraSetFlags =
+        let
+          announce =
+            any (svc: svc.exposure.tailnet) (attrValues config.mesh.services)
+            || any (guest: guest.privateNetwork) (attrValues managedContainers);
+        in
+        [
           "--netfilter-mode=off"
           "--accept-dns=true"
-          "--relay-server-port=${if isPeerRelay then toString tcfg.peerRelay.port else ""}"
+          "--accept-routes=true"
+          "--advertise-routes=${optionalString announce prefix}"
         ];
+    };
+    systemd.services.tailscaled-set.serviceConfig.RemainAfterExit = true;
+    systemd.network.networks."10-tailnet-services" = {
+      matchConfig.Name = "lo";
+      address = [ "${address}/128" ];
+      networkConfig = {
+        KeepConfiguration = true;
+        LinkLocalAddressing = false;
+        IPv6AcceptRA = false;
       };
+      routes = [ (meshLib.unreachableFallback prefix) ];
+      linkConfig.RequiredForOnline = false;
+    };
 
-      systemd.services.tailscaled-set.serviceConfig.RemainAfterExit = true;
-
-      mesh.surfaces.tailnet.interfaces = [ tsCfg.interfaceName ];
-
-      mesh.surfaces.public.allowedUDPPorts = [ tcfg.port ] ++ optional isPeerRelay tcfg.peerRelay.port;
-
-      assertions = [
-        {
-          assertion = !isPeerRelay || tcfg.peerRelay.port != tcfg.port;
-          message = "mesh.tailnet.peerRelay.port must differ from mesh.tailnet.port on relay hosts";
-        }
-      ];
-
-      networking.nftables.tables."mesh-tailnet-anti-spoof" = {
-        family = "inet";
-        content = ''
-          chain prerouting {
-            type filter hook prerouting priority raw; policy accept;
-
-            iifname "lo" ip saddr ${tcfg.prefixes.v4} fib saddr type local return
-            iifname "lo" ip6 saddr ${tcfg.prefixes.v6} fib saddr type local return
-
-            iifname != "${tsCfg.interfaceName}" ip saddr ${tcfg.prefixes.v4} drop
-            iifname != "${tsCfg.interfaceName}" ip6 saddr ${tcfg.prefixes.v6} drop
-          }
-        '';
+    mesh.surfaces = {
+      # Device access uses Headscale addresses. Service access uses the routed /128.
+      tailscale.binding = {
+        interfaces = [ cfg.interfaceName ];
+        addresses = tailnet.prefixes;
       };
+      tailnet.binding = {
+        interfaces = [ cfg.interfaceName ];
+        addresses.v6 = address;
+      };
+      physical.firewall.allowedUDPPorts = udpPorts;
+    };
 
-      services.mihomo = mkIf config.services.mihomo.enable {
+    assertions = [
+      {
+        assertion = cfg.peerRelay.enable -> cfg.peerRelay.port != cfg.port;
+        message = "Tailscale Peer Relay and tailscaled need distinct UDP ports.";
+      }
+    ];
+
+    services.mihomo = mkIf config.services.mihomo.enable (
+      let
+        excluded = meshLib.prefixes networks "tailnet" ++ attrValues tailnet.servicePrefixes;
+      in
+      {
         settings = {
           dns.fake-ip-filter = [
-            "+.${tcfg.domain}"
-            tcfg.controlHost
+            "+.${tailnet.domain}"
+            tailnet.controlHost
             "+.tailscale.com"
           ];
           tun = {
-            route-exclude-address = [
-              tcfg.prefixes.v4
-              tcfg.prefixes.v6
-              tcfg.servicePrefixes.v4
-              tcfg.servicePrefixes.v6
-            ];
-            exclude-src-port = [ tcfg.port ] ++ optional isPeerRelay tcfg.peerRelay.port;
+            route-exclude-address = excluded;
+            exclude-src-port = udpPorts;
             exclude-dst-port = [
-              tcfg.port
-              tcfg.peerRelay.port
+              cfg.port
+              cfg.peerRelay.port
             ];
           };
         };
-
-        routes."Tailnet" = {
+        routes.Tailnet = {
           rules = [
             {
               type = "DOMAIN";
-              rule = tcfg.controlHost;
-              priority = 100;
-            }
-            {
-              type = "IP-CIDR";
-              rule = tcfg.prefixes.v4;
-              priority = 100;
-              params = [ "no-resolve" ];
-            }
-            {
-              type = "IP-CIDR6";
-              rule = tcfg.prefixes.v6;
-              priority = 100;
-              params = [ "no-resolve" ];
-            }
-            {
-              type = "IP-CIDR";
-              rule = tcfg.servicePrefixes.v4;
-              priority = 100;
-              params = [ "no-resolve" ];
-            }
-            {
-              type = "IP-CIDR6";
-              rule = tcfg.servicePrefixes.v6;
-              priority = 100;
-              params = [ "no-resolve" ];
-            }
-            {
-              type = "AND";
-              rule = "((NETWORK,UDP),(DST-PORT,${toString tcfg.port}))";
-              priority = 100;
-            }
-            {
-              type = "AND";
-              rule = "((NETWORK,UDP),(SRC-PORT,${toString tcfg.port}))";
-              priority = 100;
-            }
-            {
-              type = "AND";
-              rule = "((NETWORK,UDP),(DST-PORT,${toString tcfg.peerRelay.port}))";
+              rule = tailnet.controlHost;
               priority = 100;
             }
           ]
-          ++ optionals isPeerRelay [
-            {
-              type = "AND";
-              rule = "((NETWORK,UDP),(SRC-PORT,${toString tcfg.peerRelay.port}))";
+          ++ (
+            excluded
+            |> map (rule: {
+              type = if hasInfix ":" rule then "IP-CIDR6" else "IP-CIDR";
+              inherit rule;
+              params = [ "no-resolve" ];
               priority = 100;
-            }
-          ];
+            })
+          )
+          ++ (
+            udpPorts
+            |> concatMap (
+              port:
+              [
+                "SRC"
+                "DST"
+              ]
+              |> map (side: {
+                type = "AND";
+                rule = "((NETWORK,UDP),(${side}-PORT,${toString port}))";
+                priority = 100;
+              })
+            )
+          );
           proxies = [ "DIRECT" ];
           default = "DIRECT";
         };
-      };
-    })
-  ];
+      }
+    );
+  };
 }
