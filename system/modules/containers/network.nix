@@ -8,9 +8,7 @@
 }:
 with lib;
 let
-  isHost = config.host.enable;
   private = managedContainers |> filterAttrs (_: c: c.privateNetwork);
-  wan = config.mesh.surfaces.public.interfaces;
 in
 {
   options.containers = mkOption {
@@ -30,8 +28,26 @@ in
     );
   };
 
-  config = mkIf (isHost && private != { }) {
+  config = mkIf (config.host.enable && private != { }) {
     assertions = [
+      {
+        assertion =
+          private
+          |> attrNames
+          |> map meshLib.containerId
+          |> (
+            ids:
+            allUnique ids
+            && all (
+              id:
+              !(elem id [
+                "0000:0000:0000:0000"
+                "0000:0000:0000:0001"
+              ])
+            ) ids
+          );
+        message = "Container IPv6 addresses must be unique and distinct from the host.";
+      }
       {
         assertion = private |> attrNames |> all (name: stringLength "ve-${name}" <= 15);
         message = "Managed container names must fit the Linux ve-<name> interface name (15 bytes).";
@@ -56,6 +72,12 @@ in
         nameValuePair "10-ve-${name}" {
           matchConfig.Name = "ve-${name}";
           address = [ "fe80::1/64" ];
+          routes =
+            meshLib.containerAddresses config.mesh name
+            |> attrValues
+            |> map (ip: {
+              Destination = "${ip}/128";
+            });
           networkConfig = {
             KeepConfiguration = true;
             IPv6SendRA = false;
@@ -81,31 +103,27 @@ in
 
     networking.nftables.tables.container-egress = {
       family = "ip";
-      content = ''
-        chain source {
-          type filter hook prerouting priority raw; policy accept;
-          ${
-            private
-            |> mapAttrsToList (name: c: ''iifname "ve-${name}" ip saddr != ${c.localAddress} drop'')
-            |> concatStringsSep "\n"
+      content =
+        let
+          wan = config.mesh.surfaces.physical.binding.interfaces or [ ];
+        in
+        ''
+          chain nat {
+            type nat hook postrouting priority srcnat; policy accept;
+            ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/3 } return
+            ${optionalString (wan != [ ]) (
+              private
+              |> mapAttrsToList (
+                name: c: ''
+                  iifname "ve-${name}" ip saddr ${c.localAddress} oifname { ${
+                    wan |> map builtins.toJSON |> concatStringsSep ", "
+                  } } masquerade
+                ''
+              )
+              |> concatStringsSep "\n"
+            )}
           }
-        }
-        chain nat {
-          type nat hook postrouting priority srcnat; policy accept;
-          ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/3 } return
-          ${optionalString (wan != [ ]) (
-            private
-            |> mapAttrsToList (
-              name: c: ''
-                iifname "ve-${name}" ip saddr ${c.localAddress} oifname { ${
-                  wan |> map builtins.toJSON |> concatStringsSep ", "
-                } } masquerade
-              ''
-            )
-            |> concatStringsSep "\n"
-          )}
-        }
-      '';
+        '';
     };
   };
 }

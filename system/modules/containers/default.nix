@@ -1,22 +1,27 @@
 {
   config,
   inputs,
+  meshLib,
   lib,
   pkgs,
   ...
 }:
 with lib;
-let
-  isHost = config.host.enable;
-in
 {
   imports = [ ./network.nix ];
 
   options.containers = mkOption {
     type =
       let
+        isHost = config.host.enable;
+        hostMesh = config.mesh;
         container =
-          { config, options, ... }:
+          {
+            config,
+            options,
+            name,
+            ...
+          }:
           let
             opt = options.config;
             baseline = {
@@ -26,6 +31,7 @@ in
                 nixpkgs.pkgs = mkDefault pkgs;
                 _module.args.container = {
                   inherit (config) hostAddress privateNetwork ephemeral;
+                  addresses = meshLib.containerAddresses hostMesh name;
                 };
               };
             };
