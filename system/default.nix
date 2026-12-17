@@ -10,14 +10,21 @@ with builtins;
 with lib;
 let
   inherit (inputs.nixpkgs.lib) nixosSystem;
+  moduleDirs =
+    ./modules
+    |> readDir
+    |> filterAttrs (_: type: type == "directory")
+    |> mapAttrs (name: _: ./modules/${name});
 in
 {
+  imports =
+    moduleDirs
+    |> attrValues
+    |> map (dir: dir + "/flake-module.nix")
+    |> filter pathExists;
+
   flake = {
-    nixosModules =
-      ./modules
-      |> readDir
-      |> filterAttrs (name: type: type == "directory")
-      |> mapAttrs (module: _: ./modules/${module});
+    nixosModules = moduleDirs;
 
     lib.buildConfigurationPhases = {
       genNixosConfiguration = system: host: {
