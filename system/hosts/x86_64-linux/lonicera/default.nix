@@ -29,15 +29,6 @@
   services = {
     zfs.enable = true;
     mihomo.enable = false;
-    foundryvtt.enable = true;
-    cliproxyapi.enable = true;
-    samba = {
-      enable = true;
-      settings.global = {
-        "server string" = "Lonicera Via Tailnet";
-        "netbios name" = "Lonicera-SMB";
-      };
-    };
     harmonia-dev = {
       cache = {
         enable = true;
@@ -46,6 +37,26 @@
       daemon.enable = true;
     };
     nixbot.enable = true;
+  };
+
+  containers = {
+    llm.config.services.cliproxyapi.enable = true;
+    fvtt.config = {
+      services = {
+        foundryvtt.enable = true;
+        samba = {
+          enable = true;
+          settings.global = {
+            "server string" = "Lonicera Via Tailnet";
+            "netbios name" = "Lonicera-SMB";
+          };
+        };
+      };
+      users.users.${user} = {
+        isSystemUser = true;
+        group = "foundryvtt";
+      };
+    };
   };
 
   system.stateVersion = "23.11";
