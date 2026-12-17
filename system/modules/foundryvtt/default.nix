@@ -27,7 +27,7 @@ in
           version = "13.0.0+351";
         })
         |> mkDefault;
-      hostName = "${config.mesh.services.fvtt.serviceName}.${config.mesh.tailnet.domain}";
+      hostName = config.mesh.services.fvtt.endpoints.tailnet.host or config.networking.hostName;
       port = 1501;
       minifyStaticFiles = true;
       upnp = false;
@@ -37,7 +37,7 @@ in
 
     mesh.services.fvtt = {
       exposure = {
-        nebula = mkDefault true;
+        internal = mkDefault true;
         tailnet = mkDefault true;
       };
       http = {

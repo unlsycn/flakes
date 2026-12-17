@@ -26,7 +26,6 @@ in
     gateway = {
       url = mkOption {
         type = types.str;
-        default = "https://llm.ts.unlsycn.com";
       };
 
       apiKeyFile = mkOption {

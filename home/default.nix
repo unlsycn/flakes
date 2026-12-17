@@ -2,11 +2,16 @@
   self,
   lib,
   inputs,
+  meshLib,
   ...
 }:
 with inputs;
 with builtins;
 with lib;
+let
+  llm = self.mesh-topology.services.llm or { endpoints = { }; };
+  gateway = endpoint: mkDefault (endpoint.url or (throw "No reachable HTTP endpoint for llm"));
+in
 {
   flake = {
     homeModules =
@@ -55,6 +60,7 @@ with lib;
           modules = [
             (genSharedHomeConfiguration profiles)
             {
+              programs.llm-cli.gateway.url = gateway (meshLib.selectEndpoint [ "tailnet" ] llm);
               nix.package = pkgs.nix-dram;
               home.username = "${user}";
               home.homeDirectory = "/home/${user}";
@@ -88,7 +94,10 @@ with lib;
               ++ optionals config.environment.persistence."/persist".enable [ "stateless" ];
 
               home-manager = {
-                users.${user} = genSharedHomeConfiguration config.homeManagerProfiles;
+                users.${user} = {
+                  imports = [ (genSharedHomeConfiguration config.homeManagerProfiles) ];
+                  programs.llm-cli.gateway.url = gateway (meshLib.resolveService config.mesh.surfaces llm);
+                };
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 inherit extraSpecialArgs;

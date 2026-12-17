@@ -1,4 +1,10 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  meshLib,
+  networks,
+  ...
+}:
 with lib;
 {
   config = mkIf config.services.samba.enable {
@@ -8,13 +14,16 @@ with lib;
         global = {
           workgroup = "WORKGROUP";
           security = "user";
-          "hosts allow" = concatStringsSep " " [
-            config.mesh.tailnet.prefixes.v4
-            config.mesh.tailnet.prefixes.v6
-            "127.0.0.1"
-            "::1"
-            "localhost"
-          ];
+          "hosts allow" =
+            (
+              meshLib.prefixes networks "tailnet"
+              ++ [
+                "127.0.0.1"
+                "::1"
+                "localhost"
+              ]
+            )
+            |> concatStringsSep " ";
           "guest account" = "nobody";
           "map to guest" = "never";
           "smb ports" = config.mesh.services.samba.tcp.ports;

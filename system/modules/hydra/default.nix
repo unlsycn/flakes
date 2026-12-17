@@ -8,7 +8,7 @@ in
     services.hydra = {
       port = 30073;
       listenHost = "127.0.0.1";
-      hydraURL = "https://${config.mesh.services.hydra.domain}";
+      hydraURL = config.mesh.services.hydra.endpoints.internal.url;
       smtpHost = "smtp.qiye.aliyun.com";
       notificationSender = "hydra@unlsycn.com";
       minimumDiskFree = 4;
@@ -17,7 +17,7 @@ in
 
     mesh.services.hydra = {
       http.internalPort = cfg.port;
-      exposure.nebula = true;
+      exposure.internal = true;
     };
   };
 }

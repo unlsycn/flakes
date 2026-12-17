@@ -208,7 +208,7 @@ in
         '';
       };
       exposure = {
-        nebula = mkDefault true;
+        internal = mkDefault true;
         tailnet = mkDefault true;
       };
     };

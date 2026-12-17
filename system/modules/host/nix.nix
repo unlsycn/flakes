@@ -3,6 +3,7 @@
   lib,
   pkgs,
   user,
+  topology,
   ...
 }:
 with lib;
@@ -10,31 +11,32 @@ with lib;
   config = mkIf config.host.enable {
     nix = {
       package = pkgs.nix-dram;
-      settings = {
-        auto-optimise-store = true;
-        experimental-features = [
-          "nix-command"
-          "flakes"
-          "impure-derivations"
-          "pipe-operators"
-        ];
-        trusted-users = [
-          "root"
-          "@wheel"
-        ];
-        substituters = [
-          "https://cache.numtide.com"
-        ]
-        ++ optionals config.mesh.nebula.enable [
-          "https://cache.esper.ejo"
-        ];
-        trusted-public-keys = [
-          "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-        ]
-        ++ optionals config.mesh.nebula.enable [
-          "cache.unlsycn.com-1:beAofQCYfkbHnku0lL7kKzAc1ZCMA4NC3GWqcp5lsio="
-        ];
-      };
+      settings =
+        let
+          cache = topology.services.cache or null;
+          useCache = config.mesh.internal.enable && cache != null && cache.endpoints ? internal;
+        in
+        {
+          auto-optimise-store = true;
+          experimental-features = [
+            "nix-command"
+            "flakes"
+            "impure-derivations"
+            "pipe-operators"
+          ];
+          trusted-users = [
+            "root"
+            "@wheel"
+          ];
+          substituters = [
+            "https://cache.numtide.com"
+          ]
+          ++ optional useCache cache.endpoints.internal.url;
+          trusted-public-keys = [
+            "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+          ]
+          ++ optionals useCache cache.publicKeys;
+        };
       extraOptions = ''
         fallback = true
         builders-use-substitutes = true

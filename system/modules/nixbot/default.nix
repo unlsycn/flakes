@@ -13,7 +13,7 @@ in
 
   config = mkIf cfg.enable {
     services.nixbot = {
-      domain = config.mesh.services.build.domain;
+      domain = config.mesh.services.build.endpoints.tailnet.host;
       admins = [ "github:unlsycn" ];
       statusContextPrefix = "nixbot";
       useHTTPS = true;
@@ -65,8 +65,9 @@ in
 
     mesh.services.build = {
       singleDomain = true;
+      project = base: base // { singleDomain = true; };
       exposure = {
-        nebula = true;
+        internal = true;
         tailnet = true;
       };
       http = {
