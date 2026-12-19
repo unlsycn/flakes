@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "nixpkgs/nixos-unstable";
-    # contour and zotero are broken until nixpkgs PRs #569719 and #569006 land
+    # Keep the ext4 EFI driver for XBOOTLDR and Zotero's working Firefox runtime.
     nixpkgs-pin.url = "github:NixOS/nixpkgs/ef34387ddd751e1ab8857adf4676492d32eb24ec";
     flake-parts.url = "github:hercules-ci/flake-parts";
     cryonet = {
@@ -124,7 +124,7 @@
         inputs.vscode-extensions.overlays.default
         (_: prev: {
           inherit (inputs.nixpkgs-pin.legacyPackages.${prev.stdenv.hostPlatform.system})
-            contour
+            refind
             zotero
             ;
         })
