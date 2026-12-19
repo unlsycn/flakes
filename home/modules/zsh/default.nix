@@ -55,8 +55,7 @@ in
         plugins = {
           "depth=1 atload'source \"''\${HOME}/.p10k.zsh\"' light-mode" = [ "romkatv/powerlevel10k" ];
           "lucid blockf depth=1 light-mode" = [
-            # wait for https://github.com/jeffreytse/zsh-vi-mode/issues/334
-            "unlsycn/zsh-vi-mode"
+            "jeffreytse/zsh-vi-mode"
             "paulirish/git-open"
             "zsh-users/zsh-autosuggestions"
           ];

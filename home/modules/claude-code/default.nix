@@ -10,7 +10,7 @@ let
   llmCfg = config.programs.llm-cli;
 in
 {
-  # "accept edits on" / bypass permissions mode is broken and does not
+  # FIXME: "accept edits on" / bypass permissions mode is broken and does not
   # suppress Edit prompts. This is a known upstream bug with no fix as of v2.1.74.
   # See: github.com/anthropics/claude-code/issues/12070
   config = mkIf config.programs.claude-code.enable {

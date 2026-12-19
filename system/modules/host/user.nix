@@ -9,7 +9,7 @@ with lib;
   config = mkIf config.host.enable {
     users.mutableUsers = mkDefault false;
 
-    # https://github.com/NixOS/nixpkgs/issues/6481
+    # FIXME: https://github.com/NixOS/nixpkgs/issues/6481
     systemd.tmpfiles.rules =
       config.users.users
       |> attrValues

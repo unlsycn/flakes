@@ -116,9 +116,8 @@ with lib;
                   twxs.cmake
 
                   # C#
-                  # FIXME: https://github.com/nix-community/nix-vscode-extensions/issues/109
-                  # ms-dotnettools.csharp
-                  # ms-dotnettools.vscode-dotnet-runtime
+                  ms-dotnettools.csharp
+                  ms-dotnettools.vscode-dotnet-runtime
 
                   # Scala
                   scalameta.metals

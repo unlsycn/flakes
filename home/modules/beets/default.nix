@@ -16,10 +16,8 @@ let
     "embedart"
     "export"
     "fetchart"
-    # FIXME re-enable once beets-filetote supports beets >= 2.14:
-    # https://github.com/gtronset/beets-filetote/issues/402
-    # "filetote"
     "filefilter"
+    "filetote"
     "fromfilename"
     "fuzzy"
     "info"

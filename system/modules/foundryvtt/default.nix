@@ -26,12 +26,7 @@ in
     };
 
     services.foundryvtt = {
-      # https://github.com/nix-foundryvtt/nix-foundryvtt/issues/49
-      package =
-        (pkgs.callPackage "${inputs.foundryvtt}/pkgs/foundryvtt" { }).overrideAttrs (_: {
-          version = "13.0.0+351";
-        })
-        |> mkDefault;
+      package = mkDefault inputs.foundryvtt.packages.${pkgs.stdenv.hostPlatform.system}.foundryvtt_13;
       hostName = config.mesh.services.fvtt.endpoints.tailnet.host or config.networking.hostName;
       port = 1501;
       minifyStaticFiles = true;
