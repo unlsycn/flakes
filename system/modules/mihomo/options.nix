@@ -111,6 +111,11 @@ in
       type = submodule {
         freeformType = yamlType;
         options = {
+          mixed-port = mkOption {
+            type = port;
+            default = 1970;
+          };
+
           tun = mkOption {
             type = nullOr (submodule {
               freeformType = yamlType;
@@ -138,12 +143,13 @@ in
           };
 
           dns = mkOption {
+            default = null;
             type = nullOr (submodule {
               freeformType = yamlType;
               options = {
                 enable = mkOption {
                   type = bool;
-                  default = cfg.settings.tun.enable;
+                  default = cfg.tunMode;
                 };
                 fake-ip-filter = mkOption {
                   type = listOf str;

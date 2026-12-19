@@ -11,24 +11,23 @@ let
 in
 {
   imports = [
-    ./campus.nix
     ./options.nix
+    ./tun.nix
   ];
 
   config = mkIf cfg.enable {
     services.mihomo = {
       tunMode = mkDefault true;
-      webui = pkgs.metacubexd;
+      webui = mkIf config.host.enable (mkDefault pkgs.metacubexd);
 
       settings = {
         mode = "rule";
         ipv6 = true;
         log-level = "info";
-        allow-lan = true;
-        mixed-port = 1970;
+        allow-lan = mkDefault config.host.enable;
         unified-delay = true;
         tcp-concurrent = true;
-        external-controller = ":9090";
+        external-controller = mkIf config.host.enable (mkDefault ":9090");
         geodata-mode = true;
         geox-url = {
           geoip = "https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat";
@@ -38,10 +37,7 @@ in
         };
         find-process-mode = "strict";
         keep-alive-interval = 1800;
-        profile = {
-          store-selected = true;
-          store-fake-ip = true;
-        };
+        profile.store-selected = true;
         ntp = {
           enable = true;
           write-to-system = false;
@@ -49,79 +45,6 @@ in
           port = 123;
           interval = 30;
         };
-        sniffer = {
-          enable = true;
-          sniff = {
-            HTTP = {
-              ports = [
-                80
-                "8080-8880"
-              ];
-            };
-            TLS = {
-              ports = [
-                443
-                8443
-              ];
-            };
-            QUIC = {
-              ports = [
-                443
-                8443
-              ];
-            };
-          };
-        };
-        tun = {
-          stack = "system";
-          dns-hijack = [
-            "any:53"
-            "tcp://any:53"
-          ];
-          auto-route = true;
-          auto-detect-interface = true;
-        };
-        dns =
-          let
-            bootstrap-ip = [
-              "223.5.5.5"
-              "119.29.29.29"
-            ];
-            cn-doh = [
-              "https://doh.pub/dns-query"
-              "https://dns.alidns.com/dns-query"
-            ];
-            fallbackDns = [
-              "tls://8.8.4.4#DNS"
-              "tls://1.0.0.1#DNS"
-            ];
-          in
-          {
-            enable = true;
-            listen = ":1053";
-            ipv6 = true;
-            enhanced-mode = "fake-ip";
-            fake-ip-range = "28.0.0.1/8";
-            fake-ip-filter = [
-              "+.lan"
-              "+.local"
-            ];
-
-            nameserver = cn-doh;
-            default-nameserver = bootstrap-ip;
-            proxy-server-nameserver = bootstrap-ip ++ cn-doh;
-
-            fallback = fallbackDns;
-            fallback-filter = {
-              geoip = true;
-              geoip-code = "CN";
-            };
-
-            nameserver-policy = {
-              "geosite:cn,private" = cn-doh;
-              "geosite:gfw" = fallbackDns;
-            };
-          };
       };
 
       proxyProviders = {
@@ -387,7 +310,7 @@ in
         }
       );
 
-    sops.templates."mihomoConfig".content =
+    sops.templates.mihomoConfig.content =
       let
         proxyProviders =
           cfg.proxyProviders
@@ -482,43 +405,19 @@ in
       // (cfg.settings |> filterAttrsRecursive (n: v: v != null))
       |> pkgs.lib.generators.toYAML { };
 
-    networking = {
-      firewall = {
-        trustedInterfaces = [ "Meta" ];
-        checkReversePath = "loose";
-      };
-      networkmanager.dispatcherScripts = [
-        {
-          source =
-            let
-              ssid = "Senesdanto";
-              systemctl = getExe' pkgs.systemd "systemctl";
-            in
-            pkgs.writeShellScript "toggle-mihomo" ''
-              INTERFACE=$1
-              ACTION=$2
-              if [ "$CONNECTION_ID" = "${ssid}" ]; then
-                  case "$ACTION" in
-                      up)
-                          ${systemctl} stop mihomo.service
-                          ;;
-                      down)
-                          ${systemctl} start mihomo.service
-                          ;;
-                  esac
-              fi
-            '';
-        }
-      ];
+    sops.templates.mihomoConfig.restartUnits = [ "mihomo.service" ];
+
+    systemd.services.mihomo = mkIf config.sops.useSystemdActivation {
+      requires = [ "sops-install-secrets.service" ];
+      after = [ "sops-install-secrets.service" ];
     };
 
-    systemd.services.mihomo.serviceConfig.ExecStopPost = mkIf config.services.resolved.enable [
-      "-${getExe' pkgs.systemd "resolvectl"} flush-caches"
+    # DynamicUser keeps provider caches and GeoSite data under /var/lib/private.
+    environment.persistence."/persist".directories = mkIf config.boot.isNspawnContainer [
+      {
+        directory = "/var/lib/private/mihomo";
+        mode = "0700";
+      }
     ];
-
-    # networkd purges foreign policy rules on resume, killing TUN auto-route (lookup 2022)
-    systemd.network = mkIf (config.systemd.network.enable && cfg.tunMode) {
-      config.networkConfig.ManageForeignRoutingPolicyRules = false;
-    };
   };
 }

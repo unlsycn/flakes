@@ -79,7 +79,7 @@ in
         excluded = meshLib.prefixes networks "tailnet" ++ attrValues tailnet.servicePrefixes;
       in
       {
-        settings = {
+        settings = mkIf config.services.mihomo.tunMode {
           dns.fake-ip-filter = [
             "+.${tailnet.domain}"
             tailnet.controlHost

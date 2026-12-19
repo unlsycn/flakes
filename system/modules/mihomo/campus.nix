@@ -1,7 +1,7 @@
 { config, lib, ... }:
 with lib;
 {
-  config = mkIf config.services.mihomo.enable {
+  config = mkIf (config.services.mihomo.enable && config.services.mihomo.tunMode) {
     services.mihomo.settings = {
       dns = {
         fake-ip-filter = [ "+.shanghaitech.edu.cn" ];

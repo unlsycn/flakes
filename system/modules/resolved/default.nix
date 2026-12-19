@@ -6,6 +6,9 @@
   ...
 }:
 with lib;
+let
+  inherit (config.services) mihomo;
+in
 {
   config = mkMerge [
     (mkIf config.mesh.internal.enable {
@@ -31,7 +34,7 @@ with lib;
           };
       };
     })
-    (mkIf (config.services.resolved.enable && config.services.mihomo.enable) {
+    (mkIf (config.services.resolved.enable && mihomo.enable && mihomo.tunMode) {
       services.mihomo.settings.tun.route-exclude-address = [
         "127.0.0.53/32"
         networks.containerPrefix
