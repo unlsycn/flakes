@@ -41,22 +41,41 @@
 
   containers = {
     llm.config.services.cliproxyapi.enable = true;
-    fvtt.config = {
-      services = {
-        foundryvtt.enable = true;
-        samba = {
-          enable = true;
-          settings.global = {
-            "server string" = "Lonicera Via Tailnet";
-            "netbios name" = "Lonicera-SMB";
+    fvtt = {
+      bindMounts."/var/lib/foundryvtt".isReadOnly = false;
+      config = {
+        services = {
+          foundryvtt.enable = true;
+          samba = {
+            enable = true;
+            settings.global = {
+              "server string" = "Lonicera Via Tailnet";
+              "netbios name" = "Lonicera-SMB";
+            };
+          };
+        };
+        # Keep the existing dataset ownership and Samba account identity.
+        users.groups.foundryvtt.gid = 996;
+        users.users = {
+          foundryvtt.uid = 996;
+          ${user} = {
+            uid = 1000;
+            isSystemUser = true;
+            group = "foundryvtt";
           };
         };
       };
-      users.users.${user} = {
-        isSystemUser = true;
-        group = "foundryvtt";
-      };
     };
+  };
+
+  # Require the nested ZFS mounts before nspawn binds the tree recursively.
+  systemd.services."container@fvtt".unitConfig = {
+    RequiresMountsFor = [ "/var/lib/foundryvtt/Data/worlds" ];
+    AssertPathIsMountPoint = [
+      "/var/lib/foundryvtt"
+      "/var/lib/foundryvtt/Data"
+      "/var/lib/foundryvtt/Data/worlds"
+    ];
   };
 
   system.stateVersion = "23.11";
