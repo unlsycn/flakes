@@ -31,6 +31,7 @@ with lib;
                 nixpkgs.pkgs = mkDefault pkgs;
                 _module.args.container = {
                   inherit (config) hostAddress privateNetwork ephemeral;
+                  mountPoints = config.bindMounts |> attrValues |> map (mount: mount.mountPoint);
                   addresses = meshLib.containerAddresses hostMesh name;
                 };
               };

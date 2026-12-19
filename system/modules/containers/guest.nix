@@ -9,11 +9,9 @@ let
   inherit (container) addresses;
 in
 {
+  imports = [ ./persistence.nix ];
+
   system.stateVersion = mkDefault "26.11";
-  environment.persistence."/persist" = {
-    enable = mkDefault container.ephemeral;
-    directories = [ "/var/lib/nixos" ];
-  };
 
   networking = mkIf container.privateNetwork {
     useNetworkd = true;
