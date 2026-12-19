@@ -40,7 +40,25 @@
   };
 
   containers = {
-    llm.config.services.cliproxyapi.enable = true;
+    llm.config =
+      { config, ... }:
+      {
+        services = {
+          mihomo = {
+            enable = true;
+            tunMode = false;
+          };
+          cliproxyapi = {
+            enable = true;
+            settings.requests.proxy-url = "http://127.0.0.1:${toString config.services.mihomo.settings.mixed-port}";
+          };
+        };
+        systemd.services.cliproxyapi = {
+          wants = [ "mihomo.service" ];
+          after = [ "mihomo.service" ];
+        };
+      };
+
     fvtt = {
       bindMounts."/var/lib/foundryvtt".isReadOnly = false;
       config = {
