@@ -2,6 +2,7 @@
   config,
   lib,
   inputs,
+  user,
   ...
 }:
 with lib;
@@ -33,6 +34,10 @@ in
   };
 
   config = mkIf cfg.enable {
+    users.users = mkIf config.host.enable {
+      ${user}.extraGroups = [ "cryonet" ];
+    };
+
     services.cryonet.settings.udp-port-range = mkDefault "${toString cfg.udpPorts.from}-${toString cfg.udpPorts.to}";
   };
 }
