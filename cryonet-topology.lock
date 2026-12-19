@@ -47,6 +47,24 @@
         "10.122.133.34/32",
         "fd42:122:133:34::/64"
       ]
+    },
+    "weigela": {
+      "capabilities": 1,
+      "name": "weigela",
+      "public_key": "6795fb0996426092cf7d95ca1e6cec40926b256c369fff136f2a369139f2d84e",
+      "routes": [
+        "10.122.133.36/32",
+        "fd42:122:133:36::/64"
+      ]
+    },
+    "wisteria": {
+      "capabilities": 1,
+      "name": "wisteria",
+      "public_key": "499699b980efa4291b31f70bb627fb781c053ecba572ab3abba27ef757a55025",
+      "routes": [
+        "10.122.133.35/32",
+        "fd42:122:133:35::/64"
+      ]
     }
   },
   "prefixes": {

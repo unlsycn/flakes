@@ -3,6 +3,8 @@ keys:
   - &admin_recovery age173lrtqm3yx6qzvny7z56fhqflu7e8gz6tm639n5st96nydwyq53q64s26u
   - &host_allay age1azuuur33nmpr6pwmts97vyth4q0aqy785945ktz27cwp3n8jaa6qlu6uuu
   - &host_sashimi age17xljxgv4eldkg2dml0plakp6f0y26u4675f5glf7wsnw5z5u9g9sdnkn89
+  - &host_wisteria age1nsp3crexh0zq35z6wl9qllsawksuqyaw064exy4pnymth6vug36qqgga84
+  - &host_weigela age1dyl70psxzwasc8hu2fevzjukqr7xhsh7nrpfc0r2ur0lgv3n55csy20n09
   - &host_rouge age14petwhzdexe7jyzq483svu35qe4a666m6tu6wr8cs7929s7krgyq72sagz
   - &host_lonicera age1q7nwx94wx4vkwwqkp0r7qhpr4nr727u0tld69vlfq5k5zd8ejehscvfdzv
   - &host_hyperion age1tdkmlm49g8nrtpva22wenfsn88cqug2zztf2h80k37g2pyv7j4hsjgxf8a
@@ -76,6 +78,20 @@ creation_rules:
         age:
           - *admin_recovery
           - *host_sashimi
+  - path_regex: system/hosts/x86_64-linux/wisteria/.*
+    key_groups:
+      - pgp:
+          - *admin_unlsycn
+        age:
+          - *admin_recovery
+          - *host_wisteria
+  - path_regex: system/hosts/x86_64-linux/weigela/.*
+    key_groups:
+      - pgp:
+          - *admin_unlsycn
+        age:
+          - *admin_recovery
+          - *host_weigela
   - path_regex: system/hosts/x86_64-linux/rogue/.*
     key_groups:
       - pgp:
