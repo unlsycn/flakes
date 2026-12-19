@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  user,
   ...
 }:
 with lib;
@@ -9,6 +10,10 @@ let
 in
 {
   config = mkIf cfg.enable {
+    users.users = mkIf config.host.enable {
+      ${user}.extraGroups = [ "uinput" ];
+    };
+
     services.sunshine = {
       openFirewall = false;
       settings = {
@@ -48,5 +53,13 @@ in
       |> mapAttrs (_: offsets: { ports = offsets |> map (offset: cfg.settings.port + offset); })
     );
 
+    environment.persistence."/persist".users = mkIf config.host.enable {
+      ${user}.directories = [
+        {
+          directory = ".config/sunshine";
+          mode = "0700";
+        }
+      ];
+    };
   };
 }

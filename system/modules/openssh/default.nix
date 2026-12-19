@@ -1,6 +1,8 @@
 {
   config,
   lib,
+  user,
+  sshKeys,
   ...
 }:
 with lib;
@@ -9,6 +11,10 @@ let
 in
 {
   config = mkIf cfg.enable {
+    users.users = mkIf config.host.enable {
+      ${user}.openssh.authorizedKeys.keys = sshKeys;
+    };
+
     environment.persistence."/persist" = {
       files = [
         "/etc/ssh/ssh_host_ed25519_key.pub"

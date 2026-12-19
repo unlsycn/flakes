@@ -3,6 +3,7 @@
   inputs,
   pkgs,
   lib,
+  user,
   ...
 }:
 with lib;
@@ -20,6 +21,10 @@ in
   };
 
   config = mkIf cfg.enable {
+    users.users = mkIf config.host.enable {
+      ${user}.extraGroups = [ "foundryvtt" ];
+    };
+
     services.foundryvtt = {
       # https://github.com/nix-foundryvtt/nix-foundryvtt/issues/49
       package =
