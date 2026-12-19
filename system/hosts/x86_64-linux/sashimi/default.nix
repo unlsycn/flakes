@@ -25,9 +25,10 @@
     };
   };
 
-  services.zfs.enable = true;
-
-  services.tailscale.enable = true;
+  services = {
+    zfs.enable = true;
+    tailscale.enable = true;
+  };
   mesh = {
     internal.id = 34;
     surfaces.physical.binding.interfaces = [ "eth0" ];
@@ -35,5 +36,5 @@
 
   networking.hostId = "e018667a";
 
-  system.stateVersion = "23.11";
+  system.stateVersion = "26.11";
 }

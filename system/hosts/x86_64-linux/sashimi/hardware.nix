@@ -19,6 +19,8 @@
       ];
     };
     kernelParams = [
+      "console=tty0"
+      "console=ttyS0,115200n8"
       # 1 GiB
       "zfs.zfs_arc_max=1073741824"
     ];
