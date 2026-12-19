@@ -20,7 +20,7 @@
     ${user} = {
       isNormalUser = true;
       extraGroups = [ "wheel" ];
-      hashedPassword = "$y$j9T$vuizYbpJtFD5LDsQwiqp20$JzCV3wHnoEJ7fXDGPZDQBImGnMoEDmTYF5mSLfbfT45";
+      hashedPassword = "$y$j9T$XytWbhvURUIKxnZKVkpyo1$m9v.esADKX./tB7Z4pL/FjPwdulrv8pEpHNHcodJwF.";
       shell = pkgs.zsh;
     };
   };
