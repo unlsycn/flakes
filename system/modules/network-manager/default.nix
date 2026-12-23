@@ -14,7 +14,7 @@ with lib;
     };
 
     networking.networkmanager = {
-      wifi.backend = "iwd";
+      wifi.backend = mkDefault "iwd";
 
       unmanaged = mkIf config.systemd.network.enable [
         "*"

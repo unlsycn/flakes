@@ -167,8 +167,12 @@
 
   networking.useDHCP = lib.mkDefault true;
 
-  # must order before the NetworkManager iwd backend's 80-iwd.link, which
-  # otherwise keeps the kernel-enumerated name for every wlan device
+  # FIXME: Drop this override once iwd works
+  # On Linux 7.3.9 (BE201, c107), EAP succeeds repeatedly until the four-way
+  # handshake times out. See https://bbs.archlinux.org/viewtopic.php?id=237074&p=12#p2072345
+  networking.networkmanager.wifi.backend = "wpa_supplicant";
+
+  # Keep the interface name used by the saved Wi-Fi profiles and mesh rules.
   systemd.network.links."10-wlan0" = {
     matchConfig.PermanentMACAddress = "68:c6:ac:bb:69:49";
     linkConfig.Name = "wlan0";
