@@ -47,6 +47,8 @@ in
   config = mkMerge [
     (mkIf (config.host.enable || config.boot.isNspawnContainer) {
       security.pki.certificateFiles = [ ./root-ca.crt ];
+      # Bun looks here by default, including when embedded in OMP.
+      environment.etc."ssl/cert.pem".source = config.security.pki.caBundle;
     })
 
     (mkIf (config.security.serviceCertificates != { } || managed != [ ]) {
