@@ -6,6 +6,8 @@
 }:
 with lib;
 {
+  imports = [ ./campus.nix ];
+
   config = mkIf config.networking.networkmanager.enable {
     users.users = mkIf config.host.enable {
       ${user}.extraGroups = [ "networkmanager" ];

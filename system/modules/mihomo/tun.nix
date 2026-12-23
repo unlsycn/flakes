@@ -9,8 +9,6 @@ let
   cfg = config.services.mihomo;
 in
 {
-  imports = [ ./campus.nix ];
-
   config = mkIf (cfg.enable && cfg.tunMode) {
     services.mihomo.settings = {
       profile.store-fake-ip = true;
