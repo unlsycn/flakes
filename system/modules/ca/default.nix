@@ -115,15 +115,27 @@ in
         sopsFile = ./dns.env;
         format = "dotenv";
       };
-      systemd.services =
-        guests
-        |> mapAttrs' (
-          name: names:
-          nameValuePair "container@${name}" {
-            requires = prepare names;
-            after = prepare names;
-          }
-        );
+      systemd.services = mkMerge [
+        (
+          guests
+          |> mapAttrs' (
+            name: names:
+            nameValuePair "container@${name}" {
+              requires = prepare names;
+              after = prepare names;
+            }
+          )
+        )
+        (
+          managed
+          |> map (name: "acme-order-renew-${name}")
+          |> flip genAttrs (_: {
+            # Retry transient 404s when fetching a newly issued certificate.
+            # https://github.com/go-acme/lego/issues/3254
+            environment.LEGO_EXPERIMENTAL_NOT_FOUND_RETRY = "true";
+          })
+        )
+      ];
     })
   ];
 }
