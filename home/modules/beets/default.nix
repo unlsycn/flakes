@@ -23,6 +23,7 @@ let
     "info"
     "mbsync"
     "missing"
+    "musicbrainz"
     "replaygain"
     "smartplaylist"
     "spotify"
