@@ -86,6 +86,8 @@ in
         defaults = {
           email = "unlsycn@unlsycn.com";
           dnsProvider = "cloudflare";
+          # MagicDNS returns NOTIMP for SOA queries on Tailnet service names.
+          dnsResolver = mkDefault "1.1.1.1:53";
           environmentFile = config.sops.secrets.dns-env.path;
         };
         certs =
