@@ -11,6 +11,8 @@
     (modulesPath + "/installer/scan/not-detected.nix")
   ];
 
+  virtualisation.hypervGuest.enable = true;
+
   boot = {
     loader = {
       efi = {
