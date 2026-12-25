@@ -13,7 +13,5 @@ with lib;
     targets.genericLinux.enable = true;
 
     sops.control.deploySecrets = false;
-
-    programs.zellij.copyCommand = "";
   };
 }

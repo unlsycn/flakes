@@ -6,7 +6,6 @@
 }:
 with lib;
 let
-  cfg = config.programs.zellij;
   ghost = pkgs.fetchurl {
     url = "https://github.com/vdbulcke/ghost/releases/download/v0.6.0/ghost.wasm";
     hash = "sha256-+/TfnIimyhNYzYerxD+FhXkPpIbldWPPJrjsTdPwO4c=";
@@ -16,14 +15,8 @@ let
     hash = "sha256-t6GPP7OOztf6XtBgzhLF+edUU294twnu0y5uufXwrkw=";
   };
 in
-with builtins;
 {
-  options.programs.zellij.copyCommand = mkOption {
-    type = types.str;
-    default = "wl-copy";
-  };
-
-  config = mkIf cfg.enable {
+  config = mkIf config.programs.zellij.enable {
     programs.zellij.settings =
       let
         multiKeys = concatStringsSep "\" \"";
@@ -653,7 +646,6 @@ with builtins;
         show_startup_tips = false;
         scrollback_lines_to_serialize = 4096;
         layout_dir = "~/${config.xdg.configHome}/zellij/layouts";
-      }
-      // optionalAttrs (cfg.copyCommand != "") { copy_command = cfg.copyCommand; };
+      };
   };
 }
