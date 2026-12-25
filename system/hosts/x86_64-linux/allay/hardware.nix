@@ -11,6 +11,15 @@
     (modulesPath + "/installer/scan/not-detected.nix")
   ];
 
+  programs.hyprland.monitors = {
+    internal = {
+      output = "eDP-1";
+      mode = "2880x1800@120";
+      scale = 1.8;
+    };
+    philips.position = "0x-1152";
+  };
+
   boot = {
     loader = {
       efi = {

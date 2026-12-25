@@ -13,7 +13,6 @@ in
     ./env.nix
     ./bindings.nix
     ./rules.nix
-    ./monitors.nix
     ./execs.nix
 
     ./lib
@@ -32,11 +31,6 @@ in
         "output"
       ];
       systemd.variables = [ "--all" ];
-
-      monitors = [
-        "allay"
-        "philips"
-      ];
 
       settings.colors._var = mkIf (hasAttr "hypr/themes/catppuccin.lua" config.xdg.configFile) (
         mkForce (
