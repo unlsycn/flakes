@@ -1,4 +1,5 @@
 {
+  lib,
   pkgs,
   user,
   ...
@@ -15,8 +16,11 @@
 
   environment.persistence."/persist".enable = true;
 
-  # mount onedrive as a separate dataset
-  home-manager.users.${user}.programs.onedrive.persist = false;
+  home-manager.users.${user}.programs.onedrive = {
+    enable = lib.mkForce false;
+    # mount onedrive as a separate dataset
+    persist = false;
+  };
 
   users.users.${user} = {
     isNormalUser = true;
