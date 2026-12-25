@@ -33,48 +33,24 @@ in
         notice.hide_rate_limit_model_nudge = true;
         project_doc_fallback_filenames = llmCfg.projectInstructions |> remove "AGENTS.md";
 
-        features = {
-          hooks = llmCfg.humanize.enable;
-          # Profile network rules require the proxy when network access is enabled.
-          network_proxy = true;
-        };
+        features.hooks = llmCfg.humanize.enable;
 
-        tui = {
-          copy_on_select = "always";
-          status_line = mkMerge [
-            (mkBefore [
-              "model-with-reasoning"
-              "context-remaining"
-            ])
-            (mkAfter [
-              "task-progress"
-              "git-branch"
-              "current-dir"
-              "thread-name"
-            ])
-          ];
-        };
+        tui.copy_on_select = "always";
 
         approval_policy = "on-request";
-        default_permissions = "default";
+        # Codex carries default deny rules into --yolo sessions on resume and /side.
+        default_permissions = "reader";
         permissions = {
-          default.filesystem = {
+          reader.filesystem = {
             ":minimal" = "read";
-            ":workspace_roots" = {
-              "." = "read";
-              ".private" = "none";
-              ".env" = "none";
-            };
+            ":workspace_roots"."." = "read";
           };
 
-          yolo = {
-            extends = "default";
-            filesystem.":workspace_roots"."." = "write";
-            network = {
-              enabled = true;
-              mode = "full";
-              domains."*" = "allow";
-              allow_local_binding = false;
+          protected = {
+            extends = "reader";
+            filesystem.":workspace_roots" = {
+              ".private" = "none";
+              ".env" = "none";
             };
           };
         };
