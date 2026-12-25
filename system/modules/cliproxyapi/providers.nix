@@ -75,10 +75,7 @@ with lib;
         eba = {
           priority = 10;
           openai.models = [
-            "gpt-6-astra"
-            "gpt-6.2-sol"
-            "gpt-6.2-astra"
-            "grok-4.7"
+            "gpt-6.3-astra"
           ];
           claude.models = [
             "claude-opus-5-5"
