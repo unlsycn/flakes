@@ -1,0 +1,112 @@
+--- a/hscontrol/types/config.go
++++ b/hscontrol/types/config.go
+@@ -117,6 +117,8 @@
+
+ 	DERP DERPConfig
+
++	ControlDialPlans map[string]tailcfg.ControlDialPlan
++
+ 	TLS TLSConfig
+
+ 	ACMEURL   string
+@@ -1222,6 +1224,18 @@
+ 		return nil, err
+ 	}
+
++	dialPlans := make(map[string]tailcfg.ControlDialPlan)
++	for name, addr := range viper.GetStringMapString("control_dial_ips") {
++		ip, err := netip.ParseAddr(addr)
++		if err != nil {
++			return nil, fmt.Errorf("control_dial_ips.%s: %w", name, err)
++		}
++
++		dialPlans[name] = tailcfg.ControlDialPlan{
++			Candidates: []tailcfg.ControlIPCandidate{{IP: ip, DialTimeoutSec: 2}},
++		}
++	}
++
+ 	derpConfig := derpConfig()
+ 	logTailConfig := logtailConfig()
+
+@@ -1277,6 +1291,8 @@
+
+ 		DERP: derpConfig,
+
++		ControlDialPlans: dialPlans,
++
+ 		Node: NodeConfig{
+ 			Expiry: resolveNodeExpiry(),
+ 			Ephemeral: EphemeralConfig{
+--- a/hscontrol/mapper/builder.go
++++ b/hscontrol/mapper/builder.go
+@@ -99,6 +99,10 @@
+
+ 	b.resp.Node = tailnode
+
++	// Send an empty plan to clear previous candidates when a node is removed from the list.
++	plan := b.mapper.cfg.ControlDialPlans[nv.GivenName()]
++	b.resp.ControlDialPlan = &plan
++
+ 	return b
+ }
+
+--- a/hscontrol/types/config_test.go
++++ b/hscontrol/types/config_test.go
+@@ -17,6 +17,23 @@
+ 	"tailscale.com/types/dnstype"
+ )
+
++func TestControlDialIPs(t *testing.T) {
++	viper.Reset()
++	t.Cleanup(viper.Reset)
++	require.NoError(t, LoadConfig("testdata/base-domain-not-in-server-url.yaml", true))
++
++	viper.Set("control_dial_ips", map[string]string{"relay": "10.0.0.1"})
++	cfg, err := LoadServerConfig()
++	require.NoError(t, err)
++	require.Equal(t, []tailcfg.ControlIPCandidate{{
++		IP: netip.MustParseAddr("10.0.0.1"), DialTimeoutSec: 2,
++	}}, cfg.ControlDialPlans["relay"].Candidates)
++
++	viper.Set("control_dial_ips", map[string]string{"relay": "invalid"})
++	_, err = LoadServerConfig()
++	require.ErrorContains(t, err, "control_dial_ips.relay")
++}
++
+ func TestReadConfig(t *testing.T) {
+ 	tests := []struct {
+ 		name       string
+--- a/hscontrol/mapper/mapper_test.go
++++ b/hscontrol/mapper/mapper_test.go
+@@ -27,6 +27,31 @@
+ 	return &ip
+ }
+
++func TestControlDialPlanForSelf(t *testing.T) {
++	td, cleanup := setupBatcherWithTestData(t, allBatcherFunctions[0].fn, 1, 2, 8)
++	defer cleanup()
++
++	client, other := td.Nodes[0].n, td.Nodes[1].n
++	plan := tailcfg.ControlDialPlan{
++		Candidates: []tailcfg.ControlIPCandidate{{IP: netip.MustParseAddr("10.0.0.1"), DialTimeoutSec: 2}},
++	}
++	td.Config.ControlDialPlans = map[string]tailcfg.ControlDialPlan{client.GivenName: plan}
++	m := &mapper{cfg: td.Config, state: td.State}
++	full := change.FullUpdate()
++	resp, err := m.buildFromChange(client.ID, tailcfg.CurrentCapabilityVersion, &full)
++	require.NoError(t, err)
++	require.Equal(t, &plan, resp.ControlDialPlan)
++
++	resp, err = m.buildFromChange(other.ID, tailcfg.CurrentCapabilityVersion, &full)
++	require.NoError(t, err)
++	require.Equal(t, &tailcfg.ControlDialPlan{}, resp.ControlDialPlan)
++
++	delete(td.Config.ControlDialPlans, client.GivenName)
++	resp, err = m.selfMapResponse(client.ID, tailcfg.CurrentCapabilityVersion)
++	require.NoError(t, err)
++	require.Equal(t, &tailcfg.ControlDialPlan{}, resp.ControlDialPlan)
++}
++
+ func TestDNSConfigMapResponse(t *testing.T) {
+ 	tests := []struct {
+ 		magicDNS bool

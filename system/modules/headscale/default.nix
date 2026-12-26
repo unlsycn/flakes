@@ -10,6 +10,7 @@ with lib;
 let
   tcfg = networks.tailnet;
   hsCfg = config.services.headscale;
+  internal = config.mesh.internal;
   dataDir = "/var/lib/headscale";
   policyPath = "${dataDir}/policy.hujson";
 
@@ -24,6 +25,14 @@ in
       server_url = "https://${tcfg.controlHost}";
       trusted_proxies = [ "127.0.0.1/32" ];
       inherit (tcfg) prefixes;
+      # Headscale given names match the managed host names. Keep public DNS for bootstrap and fallback.
+      control_dial_ips = mkIf internal.enable (
+        topology.nodes
+        |> filterAttrs (
+          name: node: name != config.networking.hostName && node ? internal && (node.tailnet.client or false)
+        )
+        |> mapAttrs (_: _: internal.addresses.v4)
+      );
       dns = {
         magic_dns = true;
         base_domain = tcfg.domain;
@@ -68,6 +77,12 @@ in
         '';
       };
     };
+
+    # The dial plan changes the connection address while retaining the public TLS name.
+    services.nginx.virtualHosts.${tcfg.controlHost}.listenAddresses = mkIf internal.enable (mkAfter [
+      internal.addresses.v4
+    ]);
+    mesh.surfaces.internal.firewall.allowedTCPPorts = mkIf internal.enable [ 443 ];
 
     environment.persistence."/persist".directories = [ dataDir ];
 
