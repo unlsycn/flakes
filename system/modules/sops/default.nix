@@ -35,6 +35,13 @@ in
   };
 
   config = mkMerge [
+    (mkIf (config.sops.secrets != { }) {
+      sops.decryptionOrder = mkDefault [
+        "age"
+        "pgp"
+      ];
+    })
+
     (mkIf (config.boot.isNspawnContainer && config.sops.secrets != { }) {
       sops = {
         age = {

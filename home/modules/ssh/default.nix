@@ -25,8 +25,8 @@ in
         controlPath = "~/.ssh/master-%r@%n:%p";
         controlPersist = "no";
         identityFile = mkIf deploySshSecrets [
-          config.sops.admin.ssh.secrets.ssh-ed25519-secret.path
-          config.sops.admin.ssh.secrets.ssh-rsa-secret.path
+          config.sops.instances.admin-ssh.secrets.ssh-ed25519-secret.path
+          config.sops.instances.admin-ssh.secrets.ssh-rsa-secret.path
         ];
       };
     };
@@ -40,8 +40,8 @@ in
       ];
     };
 
-    sops.admin.ssh = mkIf deploySshSecrets {
-      sopsFile = ./ssh-key.yaml.admin;
+    sops.instances.admin-ssh = mkIf deploySshSecrets {
+      defaultSopsFile = ./ssh-key.yaml.admin;
       secrets = {
         ssh-ed25519-public = {
           key = "ed25519-public";

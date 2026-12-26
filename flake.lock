@@ -714,11 +714,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791439851,
-        "narHash": "sha256-XuXIr+o0Alevgr5LAsux07LN4hIzyh7koCt3BPK6meI=",
+        "lastModified": 1798262634,
+        "narHash": "sha256-ny6l6QgwEiUMVJEryQ68Rl2ITekWewXpOGJJvvJT2c8=",
         "owner": "unlsycn",
         "repo": "sops-nix",
-        "rev": "6ec564dbeab37a87439afd43945fd26c328b74f8",
+        "rev": "bafc1f0725bc53740db8a76152a320abed0f2575",
         "type": "github"
       },
       "original": {
