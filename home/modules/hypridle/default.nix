@@ -11,6 +11,12 @@ let
 in
 with lib;
 {
+  options.services.hypridle.suspendOnIdle = mkOption {
+    type = types.bool;
+    default = true;
+    description = "Suspend the system after 30 minutes of inactivity.";
+  };
+
   config = mkIf config.services.hypridle.enable {
     services.hypridle.settings = {
       general = {
@@ -28,11 +34,11 @@ with lib;
           on-timeout = "${hyprctl} dispatch 'hl.dsp.dpms({ action = \"disable\" })'";
           on-resume = "${hyprctl} dispatch 'hl.dsp.dpms({ action = \"enable\" })'";
         }
-        {
-          timeout = 1800;
-          on-timeout = "${systemctl} suspend";
-        }
-      ];
+      ]
+      ++ optional config.services.hypridle.suspendOnIdle {
+        timeout = 1800;
+        on-timeout = "${systemctl} suspend";
+      };
     };
   };
 }

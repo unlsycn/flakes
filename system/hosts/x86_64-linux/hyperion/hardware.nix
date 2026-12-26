@@ -11,15 +11,7 @@
     (modulesPath + "/installer/scan/not-detected.nix")
   ];
 
-  virtualisation.hypervGuest.enable = true;
-
-  programs.hyprland.monitors = {
-    virtual = {
-      output = "Virtual-1";
-      # Hyper-V does not advertise 2560x1440.
-      mode = "modeline 241.50 2560 2608 2640 2720 1440 1443 1448 1481 +hsync -vsync";
-      scale = 1.25;
-    };
+  programs.hyprland.monitors = lib.mkIf (!config.virtualisation.hypervGuest.enable) {
     philips = { };
   };
 
@@ -70,7 +62,7 @@
       ];
       kernelModules = [ ];
     };
-    kernelModules = [ "kvm-intel" ];
+    kernelModules = lib.optional (!config.virtualisation.hypervGuest.enable) "kvm-intel";
     extraModulePackages = [ ];
     kernelParams = [
       # 4 GiB

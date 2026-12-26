@@ -35,7 +35,9 @@ with builtins;
           interactiveSudo = if cfg.config.isServer then false else true;
           profiles.system = {
             user = "root";
-            path = inputs.deploy-rs.lib.${cfg.pkgs.stdenv.hostPlatform.system}.activate.nixos cfg;
+            path =
+              cfg.config.system.build.deployProfile
+                or (inputs.deploy-rs.lib.${cfg.pkgs.stdenv.hostPlatform.system}.activate.nixos cfg);
           };
         }
       );
