@@ -13,7 +13,11 @@ let
 in
 {
   config = mkIf cfg.babel.enable {
-    services.cryonet-costd.enable = mkDefault true;
+    services.cryonet-costd = {
+      enable = mkDefault true;
+      # Let costd penalize packet loss while Babel checks neighbor reachability.
+      settings.babel-limit = mkDefault 1;
+    };
 
     services.bird = {
       enable = true;
