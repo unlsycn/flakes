@@ -1,0 +1,116 @@
+Backport of https://github.com/can1357/oh-my-pi/pull/25196 (f074fa520c26), renderer only.
+
+--- a/packages/coding-agent/src/modes/interactive/transcript.tsx
++++ b/packages/coding-agent/src/modes/interactive/transcript.tsx
+@@ -82,7 +82,7 @@ import type { ServedModelMismatch } from "../../session/transcript/served-model-
+ import type { TurnUsageSummary } from "../view-model/overlays/usage-row";
+ import { providerDisplayData } from "../../ui/transcript/provider-text";
+ import { ThinkingRateMeter } from "../../session/transcript/thinking-speed";
+-import { ReadGroup, ReadGroupBlock, type ReadPresenter } from "../../ui/transcript/read-group";
++import { type ReadEntry, ReadGroup, ReadGroupBlock } from "../../ui/transcript/read-group";
+ import {
+ 	sameToolResult,
+ 	ToolBlock,
+@@ -1022,36 +1022,40 @@ export class TranscriptPresenter {
+ 		const factory = () => {
+ 			// A mixed group's rows can change independently. Keep each extension answer subscribed
+ 			// to its own inputs and presentation revisions, not to the whole group's membership.
+-			type Read = Parameters<ReadPresenter>[0];
+-			const answers = new Map<string, { scope: Owner; input: Signal<Read>; answer: Accessor<ToolPresentation> }>();
++			const answers = new Map<string, { scope: Owner; answer: Accessor<ToolPresentation> }>();
+ 			const owner = getOwner();
++			const reads = computed(() => new Map(group.entries().map(read => [read.id, read])));
+ 			group.setPresenter(read => {
+ 				let memo = answers.get(read.id);
+ 				if (!memo) {
+ 					if (!this.#presenters().length) return toolPresentation(undefined, display.toolActivity());
+-					const input = signal(read);
+ 					const scope = new Owner(owner);
+ 					let last: string | undefined;
+-					const answer = runWithOwner(scope, () =>
+-						computed(() => {
+-							const value = this.presentationOf(input());
++					const answer = runWithOwner(scope, () => {
++						// A read that left the group keeps its last input until its scope is disposed.
++						const input = computed<ReadEntry>(previous => reads().get(read.id) ?? previous ?? read, {
++							// Only what the presenters are told.
++							equals: (a, b) => a.args === b.args && a.result === b.result && a.status === b.status,
++						});
++						return computed(() => {
++							const { id, args, result, status } = input();
++							const value = this.presentationOf({
++								type: "toolCall",
++								id,
++								toolName: "read",
++								args,
++								result,
++								isError: status === "error",
++								isPartial: status === "pending",
++							});
+ 							const key = JSON.stringify(value ?? null);
+ 							if (last !== undefined && key !== last && untrack(() => transcript.retired(block)))
+ 								this.#oweReplay();
+ 							last = key;
+ 							return toolPresentation(value, display.toolActivity());
+-						}),
+-					);
+-					answers.set(read.id, (memo = { scope, input, answer }));
+-				} else {
+-					const prior = memo.input.peek();
+-					if (
+-						read.args !== prior.args ||
+-						read.result !== prior.result ||
+-						read.isPartial !== prior.isPartial ||
+-						read.isError !== prior.isError
+-					)
+-						memo.input.set(read);
++						});
++					});
++					answers.set(read.id, (memo = { scope, answer }));
+ 				}
+ 				return memo.answer();
+ 			});
+--- a/packages/coding-agent/src/ui/transcript/read-group.tsx
++++ b/packages/coding-agent/src/ui/transcript/read-group.tsx
+@@ -72,16 +72,11 @@ export interface ReadEntry {
+ 	readonly timestamp: number;
+ }
+ 
+-/** How extension presenters draw a read (`undefined`: in full). */
+-export type ReadPresenter = (block: {
+-	readonly type: "toolCall";
+-	readonly id: string;
+-	readonly toolName: "read";
+-	readonly args: unknown;
+-	readonly result: ReadEntry["result"];
+-	readonly isError: boolean;
+-	readonly isPartial: boolean;
+-}) => ToolPresentation | undefined;
++/**
++ * How extension presenters draw a read (`undefined`: in full). Runs inside the group's computeds,
++ * so it must not write a signal: that leaves the running computed stale and its readers deaf.
++ */
++export type ReadPresenter = (entry: ReadEntry) => ToolPresentation | undefined;
+ 
+ /** A read result as the group receives it. */
+ export interface ReadResult {
+@@ -729,18 +724,7 @@ export class ReadGroup {
+ 	presentation(entry: ReadEntry): ToolPresentation {
+ 		this.#presentationEpoch();
+ 		if (entry.expanded) return "full";
+-		const presenter = this.#presenter();
+-		return (
+-			presenter?.({
+-				type: "toolCall",
+-				id: entry.id,
+-				toolName: "read",
+-				args: entry.args,
+-				result: entry.result,
+-				isError: entry.status === "error",
+-				isPartial: entry.status === "pending",
+-			}) ?? "full"
+-		);
++		return this.#presenter()?.(entry) ?? "full";
+ 	}
+ 
+ 	/** Summary rows of `entries` (merged per file and request). */

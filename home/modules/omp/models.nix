@@ -17,6 +17,7 @@ in
       {
         baseUrl = "${gateway.url}/v1";
         api = "openai-completions";
+        compat.thinkingFormat = "openai";
         models =
           pkgs.llmModels
           |> mapAttrsToList (
@@ -27,9 +28,10 @@ in
               thinking = {
                 mode = "effort";
                 inherit (model) efforts defaultLevel;
-                requiresEffort = true;
+                requiresEffort = !model.zeroAllowed;
               };
             }
+            // optionalAttrs model.zeroAllowed { compat.reasoningDisableMode = "none-effort"; }
             // optionalAttrs (model.api != null) { inherit (model) api; }
           );
       }
@@ -37,30 +39,32 @@ in
         apiKey = "!${getExe' pkgs.coreutils "cat"} ${gateway.apiKeyFile}";
       };
 
-    programs.omp.settings =
-      let
-        qualify = model: "${provider}/${model}";
-      in
-      {
-        modelRoles = mapAttrs (_: qualify) {
-          default = "gemini-4-neon";
-          slow = "gpt-6.3-astra";
-          plan = "gemini-4-neon";
-          smol = "deepseek-v4-pro:high";
-          tiny = "deepseek-flash:high";
-          commit = "deepseek-flash:high";
-          task = "deepseek-v4-pro:high";
-          vision = "gpt-6.2-sol";
-          advisor = "gemini-4-carbon";
-        };
-
-        retry.fallbackChains = mapAttrs (_: map qualify) {
-          default = [ "deepseek-v4-pro:max" ];
-          task = [
-            "gpt-6.2-sol:xhigh"
-            "deepseek-v4-pro:max"
-          ];
-        };
+    programs.omp.settings = {
+      modelRoles = mapAttrs (_: model: "${provider}/${model}") {
+        default = "gemini-4-neon";
+        slow = "gpt-6.3-astra";
+        plan = "gemini-4-neon";
+        smol = "deepseek-v4-pro:high";
+        tiny = "deepseek-flash:high";
+        commit = "deepseek-flash:high";
+        task = "deepseek-v4-pro:high";
+        vision = "gpt-6.2-sol";
+        advisor = "gemini-4-carbon";
       };
+
+      retry = {
+        enabled = true;
+        maxRetries = 1000;
+        # Honor provider delays and quota resets even when hours away.
+        maxDelayMs = 0;
+        modelFallback = false;
+      };
+
+      # Keep the selected model through context overflow and the first edit.
+      contextPromotion.enabled = false;
+      prewalk.enabled = false;
+      prewalk.auto = "off";
+      task.prewalk = false;
+    };
   };
 }

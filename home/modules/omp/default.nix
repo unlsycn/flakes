@@ -9,6 +9,7 @@ with lib;
 let
   cfg = config.programs.omp;
   llmCfg = config.programs.llm-cli;
+  fcitx5Enabled = config.i18n.inputMethod.enable && config.i18n.inputMethod.type == "fcitx5";
   yaml = pkgs.formats.yaml { };
 in
 {
@@ -19,7 +20,7 @@ in
 
     package = mkOption {
       type = types.package;
-      default = inputs'.llm-agents.packages.omp;
+      default = pkgs.patchOmp inputs'.llm-agents.packages.omp;
       description = "OMP package to install.";
     };
 
@@ -63,21 +64,26 @@ in
     home.packages = [ cfg.finalPackage ];
 
     programs.omp.settings = {
-      tools.approvalMode = "write";
-      task.perCallModel = "on";
+      defaultThinkingLevel = "xhigh";
+      omitThinking = false;
+      steeringMode = "all";
+      btw.inject = true;
+      input = {
+        confirmExit = "double";
+        continueShortcuts = [ "." ];
+      };
+      paste.largeMenuThreshold = 0;
+      spelling.autocomplete = "off";
 
-      providers.webSearchOrder = [
-        "exa"
-        "firecrawl"
-      ];
-      providers.webSearchExclude = [
-        "startpage"
-        "duckduckgo"
-        "ecosia"
-        "google"
-        "mojeek"
-      ];
-
+      tools = {
+        approvalMode = "write";
+        textToolCalls = false;
+        outputMaxColumns = 1536;
+        artifactMaxBytes = 64;
+      };
+      secrets.enabled = "auto";
+      eval.tools.enabled = true;
+      bashInterceptor.enabled = true;
       bash = {
         patterns = map (cmd: {
           match = cmd;
@@ -85,42 +91,137 @@ in
         }) llmCfg.allowedBashCommands;
         allowCompoundCommands = true;
         direnv = "auto";
+        direnvLoadTimeoutMs = 120000;
       };
-      bashInterceptor.enabled = true;
-      checkpoint.enabled = true;
 
+      task = {
+        perCallModel = "on";
+        enableEffort = true;
+        showResolvedModelBadge = true;
+        enableLsp = true;
+        isolation.enabled = true;
+      };
+      todo.midRunNudges = "backoff";
+      advisor.reviewMode = "agent-end";
+
+      checkpoint.enabled = true;
+      recap.enabled = false;
+      compaction = {
+        asyncEnabled = true;
+        thresholdPercent = 60;
+        thresholdTokens = -1;
+        modelThresholdsEnabled = false;
+        methodOrder = [
+          "remote"
+          "handoff"
+          "shake"
+          "soft"
+        ];
+        idleEnabled = true;
+        idleMethodOrder = [ "shake" ];
+        spotlightTargetTokens = 128000;
+        dropUseless = true;
+        supersedeReads = true;
+      };
+      gc = {
+        stale = true;
+        strip = true;
+      };
+
+      startup.checkUpdate = false;
+      marketplace.autoUpdate = "off";
+      telemetry.otlpExportEnabled = false;
+
+      # An explicit chain avoids web/public retrying blocked search engines.
+      providers.webSearchTimeoutSeconds = 30;
+      modelRoles.web = "web/exa";
+      retry.fallbackChains.web = [
+        "web/firecrawl"
+        "web/parallel"
+      ];
+      github.enabled = true;
+      browser.webkit = false;
+      images.noAutoResize = true;
+
+      astGrep.enabled = true;
+      lsp = {
+        formatOnWrite = true;
+        diagnosticsOnEdit = true;
+      };
+      edit = {
+        mode = "sloppy";
+        modelVariants."gpt-" = "apply_patch";
+      };
+      read = {
+        renderMarkdown = true;
+        summarize = {
+          minTotalLines = 200;
+          minBodyLines = 8;
+        };
+      };
+
+      error.notify = "on";
+      terminal.showProgress = true;
       theme = {
         dark = "dark-catppuccin";
         light = "light-catppuccin";
       };
       symbolPreset = "nerd";
       statusLine = {
-        preset = "nerd";
+        preset = "custom";
+        leftSegments = [
+          "pi"
+          "vim"
+          "hostname"
+          "model"
+          "mode"
+          "path"
+          "git"
+          "pr"
+          "subagents"
+        ];
+        rightSegments = [
+          "session_name"
+          "token_rate"
+          "cache"
+          "cache_hit"
+          "usage"
+          "cost"
+          "context_pct"
+          "context_total"
+          "time_spent"
+        ];
+        segmentOptions.path.maxLength = 60;
         separator = "powerline-thin";
-        contextLine = "embedded";
         compactThinkingLevel = true;
         transparent = true;
         sessionAccent = true;
         showHookStatus = true;
       };
-      composer.shape = "band";
+      composer = {
+        shape = "band";
+        predictions = false;
+        recallClearedDrafts = true;
+      };
+      extensionRenderers.transcriptPresenters = true;
       display = {
         shimmer = "classic";
-        showTokenUsage = true;
-        showTurnTime = true;
+        subagentLivePreview = true;
+        usage.items = [
+          "turn.time"
+          "turn.tokens"
+          "turn.cost"
+        ];
         cacheMissMarker = true;
       };
-      terminal.showProgress = true;
       tui = {
+        codeFrame = true;
+        showLinkUrl = false;
+        reactions = false;
         mouse = false;
         resizeScrollback = "rebuild";
-        vimMode = false;
+        vimMode = fcitx5Enabled;
       };
-
-      defaultThinkingLevel = "xhigh";
-      omitThinking = false;
-      lsp.formatOnWrite = true;
-      read.renderMarkdown = true;
     };
 
     home.file = mkMerge [
@@ -147,7 +248,11 @@ in
       (optionalAttrs (llmCfg.skills ? commit-message) {
         ".omp/agent/prompts/commit-message.md".source = "${llmCfg.skills.commit-message}/SKILL.md";
       })
+      (mkIf fcitx5Enabled {
+        ".omp/agent/extensions/vim-fcitx5.ts".source = ./extensions/vim-fcitx5.ts;
+      })
       {
+        ".omp/agent/extensions/collapse-turn.ts".source = ./extensions/collapse-turn.ts;
         ".omp/agent/APPEND_SYSTEM.md".text = ''
           ## Change Authorization
 
